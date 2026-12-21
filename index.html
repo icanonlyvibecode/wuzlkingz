@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f7a4d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WuzlkingZ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>WuzlkingZ</title>
+<script>(function(){try{var t=localStorage.getItem('wk-theme');if(!t||t==='system')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;}catch(e){}})();</script>
+<style>
+:root{
+  --bg:#f3f5f2;--card:#fff;--ink:#1d2421;--muted:#6b756f;--line:#e2e7e3;
+  --accent:#1f7a4d;--a:#2563eb;--a-soft:#e8efff;--b:#d23c3c;--b-soft:#fdecec;--win:#1f7a4d;--loss:#c0392b;
+  --header:#1f7a4d;--field:#fff;--field-line:#cfd6d1;--soft:#f3f5f3;--kpi:#f7f9f7;--a-line:#c9d8fb;--b-line:#f4c9c9;
+  --win-bg:#e3f2ea;--loss-bg:#fbe9e7;--grid:#e8ece9;--base:#b9c2bc;--toast:#1d2421;--nav:#fff;
+  color-scheme:light;
+}
+[data-theme=dark]{
+  --bg:#121614;--card:#1b211e;--ink:#e4ebe7;--muted:#93a199;--line:#2c3531;
+  --accent:#2f9e66;--a:#5b8cff;--a-soft:#1a2440;--b:#f06464;--b-soft:#3a1d1f;--win:#45c283;--loss:#f06464;
+  --header:#16352a;--field:#232a26;--field-line:#3a4540;--soft:#232a26;--kpi:#20272a;--a-line:#2c3e6b;--b-line:#5a2b2e;
+  --win-bg:#1d3a2b;--loss-bg:#3d2224;--grid:#2c3531;--base:#4a5751;--toast:#e4ebe7;--nav:#171c1a;
+  color-scheme:dark;
+}
+[data-theme=dark] #toast:not(.bad){color:#121614}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);
+  padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+button,select,input{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--header);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+  display:flex;align-items:center;gap:10px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.brand{font-weight:800;font-size:20px;flex:1}
+#sync{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600}
+main{max-width:640px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:17px}
+.card h3{margin:14px 0 6px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.hidden{display:none!important}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--field);border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:600}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:disabled{opacity:.4}
+.btn.danger{color:var(--loss)}
+.btn.sm{padding:6px 10px;font-size:14px;border-radius:8px}
+.btn.block{width:100%;padding:15px;font-size:18px}
+input[type=text],input[type=number],input[type=datetime-local],select{border:1px solid var(--field-line);background:var(--field);border-radius:10px;padding:10px;width:100%;min-width:0}
+label.f{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+
+/* Bottom-Navigation */
+nav#nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--nav);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav#nav button{background:none;border:0;padding:8px 0 9px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:var(--muted);font-weight:600}
+nav#nav button .i{font-size:21px;line-height:1.1;filter:grayscale(1);opacity:.7}
+nav#nav button.on{color:var(--accent)}
+nav#nav button.on .i{filter:none;opacity:1}
+
+/* Spieler-Chips & Teams */
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tbox{border-radius:12px;padding:9px}
+.tbox.a{background:var(--a-soft);border:1px solid var(--a-line)}
+.tbox.b{background:var(--b-soft);border:1px solid var(--b-line)}
+.tbox .tt{font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;margin-bottom:6px}
+.tbox.a .tt{color:var(--a)}.tbox.b .tt{color:var(--b)}
+.slot{display:block;width:100%;text-align:left;background:var(--field);border:1px dashed var(--field-line);border-radius:8px;padding:8px 9px;margin-bottom:6px;font-weight:600;min-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot.filled{border-style:solid}
+.slot.empty{color:var(--muted);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chip{border:1px solid var(--field-line);background:var(--field);border-radius:999px;padding:9px 14px;font-weight:600}
+.chip.a{background:var(--a);border-color:var(--a);color:#fff}
+.chip.b{background:var(--b);border-color:var(--b);color:#fff}
+.scorepick{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.scorepick button{border:1px solid var(--field-line);background:var(--field);border-radius:8px;padding:9px 0;font-weight:700}
+.tbox.a .scorepick button.on{background:var(--a);border-color:var(--a);color:#fff}
+.tbox.b .scorepick button.on{background:var(--b);border-color:var(--b);color:#fff}
+.bigscore{text-align:center;font-size:38px;font-weight:800;margin:6px 0 2px}
+.bigscore .sa{color:var(--a)}.bigscore .sb{color:var(--b)}
+.predict{font-size:13px;color:var(--muted);text-align:center}
+.probbar{height:7px;border-radius:5px;overflow:hidden;display:flex;margin:5px 0 0}
+.probbar div:first-child{background:var(--a)}.probbar div:last-child{background:var(--b)}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.tools .btn{padding:8px 4px;font-size:13px}
+.hint{font-size:12.5px;color:var(--muted);text-align:center;margin:8px 0 0}
+
+/* Spiele */
+.gitem{border-bottom:1px solid var(--line);padding:9px 2px}
+.gitem:last-child{border-bottom:0}
+.gmeta{font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+.grow{display:grid;grid-template-columns:1fr 62px 1fr;gap:8px;align-items:center;margin-top:3px}
+.gt{font-size:14px}.gt.l{text-align:right}.gt.win{font-weight:700}
+.gs{text-align:center;font-weight:800;font-size:18px;background:var(--soft);border-radius:8px;padding:3px 0}
+.gs .w{color:var(--win)}
+.delta{font-size:11px;font-weight:700;padding:1px 5px;border-radius:5px;white-space:nowrap;display:inline-block}
+.delta.p{color:var(--win);background:var(--win-bg)}.delta.n{color:var(--loss);background:var(--loss-bg)}
+.dotA{color:var(--a)}.dotB{color:var(--b)}
+
+/* Rangliste */
+.sorts{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}
+.sorts button{border:1px solid var(--line);background:var(--field);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;white-space:nowrap}
+.sorts button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.lrow{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
+.lrow:last-child{border-bottom:0}
+.lrank{text-align:center;font-size:17px;color:var(--muted);font-weight:700}
+.lname{font-weight:700}
+.lsub{font-size:12.5px;color:var(--muted)}
+.lelo{text-align:right;font-weight:800;font-size:18px}
+.lelo small{display:block;font-size:12px;font-weight:600}
+.form span{display:inline-block;width:15px;height:15px;border-radius:4px;margin-right:2px;font-size:9.5px;line-height:15px;text-align:center;color:#fff;font-weight:700;vertical-align:-2px}
+.form .W{background:var(--win)}.form .L{background:var(--loss)}
+.pos{color:var(--win)}.neg{color:var(--loss)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:var(--kpi);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.kpi .k{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:19px;font-weight:700;overflow-wrap:anywhere}
+.kpi .s{font-size:12px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}
+th{font-size:11.5px;color:var(--muted);text-transform:uppercase;font-weight:600}
+td:first-child,th:first-child{text-align:left}
+.chart{width:100%;height:auto;display:block}
+.chart .cg{stroke:var(--grid)}.chart .ct{fill:var(--muted)}.chart .cb{stroke:var(--base)}.chart .cl{stroke:var(--accent)}.chart .ca{fill:var(--accent)}
+.chart .cw{fill:var(--win)}.chart .cx{fill:var(--loss)}
+
+/* Spieler-Liste */
+.prow{display:flex;align-items:center;gap:6px;padding:9px 0;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:0}
+.prow .pn{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:11px;padding:2px 7px;border-radius:10px;background:var(--soft);color:var(--muted);font-weight:600}
+.notice{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:13.5px}
+code{font-size:12.5px;background:var(--soft);padding:1px 5px;border-radius:5px;word-break:break-all}
+
+/* Sheet + Toast */
+#sheet{position:fixed;inset:0;z-index:20;background:rgba(10,15,12,.5);display:flex;align-items:flex-end;justify-content:center}
+#sheet .box{background:var(--card);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;
+  padding:16px 14px calc(18px + env(safe-area-inset-bottom))}
+#sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:-4px auto 10px}
+#sheet h2{margin:0 0 10px;font-size:19px}
+.egrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.egrid select{margin-bottom:6px}
+.escore{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-top:6px}
+.escore input{text-align:center;font-size:24px;font-weight:800}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--toast);color:#fff;
+  padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+#toast.show{opacity:1}#toast.bad{background:var(--loss);color:#fff}
+</style>
+</head>
+<body>
+<header><div class="brand">⚽ WuzlkingZ</div><button id="sync" data-act="syncNow"></button></header>
+
+<main>
+  <section id="v-setup" class="hidden"></section>
+  <section id="v-game" class="hidden"></section>
+  <section id="v-table" class="hidden"></section>
+  <section id="v-archive" class="hidden"></section>
+  <section id="v-more" class="hidden">
+    <div class="card"><h2>Neuer Spieler</h2>
+      <div class="row" style="flex-wrap:nowrap"><input type="text" id="newPlayer" placeholder="Name" maxlength="30" enterkeyhint="done"><button class="btn primary" data-act="addPlayer">+</button></div>
+    </div>
+    <div class="card"><h2>Spieler</h2><div id="playerlist"></div></div>
+    <div class="card"><h2>Speicherort</h2><div id="storage"></div></div>
+    <div class="card"><h2>Daten</h2>
+      <p class="small muted" id="datainfo"></p>
+      <div class="row">
+        <button class="btn sm" data-act="export">Exportieren</button>
+        <button class="btn sm" data-act="import">Importieren …</button>
+        <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+      </div>
+      <p class="small muted">Der Import nimmt auch die <code>kicker-daten.json</code> der Desktop-Version – gleiche Daten, gleiches Format.</p>
+    </div>
+    <div class="card"><h2>Darstellung</h2>
+      <div class="sorts" id="themesel"></div>
+    </div>
+  </section>
+</main>
+
+<nav id="nav" class="hidden">
+  <button data-act="tab" data-tab="game"><span class="i">⚽</span>Spiel</button>
+  <button data-act="tab" data-tab="table"><span class="i">🏆</span>Tabelle</button>
+  <button data-act="tab" data-tab="archive"><span class="i">📋</span>Archiv</button>
+  <button data-act="tab" data-tab="more"><span class="i">⚙️</span>Mehr</button>
+</nav>
+
+<div id="sheet" class="hidden"><div class="box" id="sheetbox"></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================= Konfiguration ================= */
+const START_ELO = 1000, K_FACTOR = 32, WIN_SCORE = 10;
+const POLL_MS = 60000;
+const KEY = { mode: 'wk-mode', local: 'wk-local', cloud: 'wk-cloud', cache: 'wk-cache', pending: 'wk-pending', theme: 'wk-theme' };
+
+/* ================= Zustand ================= */
+const state = {
+  mode: null,          // 'local' | 'cloud'
+  local: null,         // Daten im Testmodus
+  remote: null,        // letzter bekannter Cloud-Stand
+  data: null,          // was angezeigt wird (Cloud-Stand + noch nicht hochgeladene Änderungen)
+  calc: null,
+  tab: 'game',
+  form: { a: [null, null], b: [null, null], sa: null, sb: null },
+  sort: 'elo',
+  archFilter: '',
+  online: true, syncErr: null, lastSync: null,
+};
+
+/* ================= Hilfsfunktionen ================= */
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pct = (w, g) => g ? Math.round(100 * w / g) + ' %' : '–';
+const r0 = Math.round;
+const sign = x => (x > 0 ? '+' : '') + x;
+const clone = o => JSON.parse(JSON.stringify(o));
+const fmtDate = iso => { const d = new Date(iso); return d.toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ' ' + d.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' }); };
+const toLocalInput = iso => { const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const lsGet = (k, def = null) => { try { const v = localStorage.getItem(k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } };
+const lsSet = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+function userErr(msg) { const e = new Error(msg); e.userMsg = true; return e; }
+let toastTimer;
+function toast(msg, bad = false) {
+  const t = $('toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = '', bad ? 5000 : 2200);
+}
+function emptyData() { return { app: 'kicker-liga', version: 1, rev: 0, updated: null, players: [], games: [] }; }
+function normalize(d) {
+  if (!d || typeof d !== 'object') throw new Error('Ungültige Datei');
+  d.players = Array.isArray(d.players) ? d.players : [];
+  d.games = Array.isArray(d.games) ? d.games : [];
+  d.rev = d.rev || 0;
+  return d;
+}
+
+/* ================= Änderungen als Operationen =================
+   Jede Änderung ist ein kleines Datenpaket. So kann sie offline zwischengespeichert
+   und später auf den aktuellen Cloud-Stand angewendet werden. */
+function applyOp(d, op) {
+  const P = id => d.players.find(p => p.id === id);
+  const nameTaken = (name, exceptId) => d.players.some(p => p.id !== exceptId && p.name.toLowerCase() === name.toLowerCase());
+  switch (op.t) {
+    case 'addPlayer':
+      if (P(op.p.id)) return;
+      if (nameTaken(op.p.name)) throw userErr(`„${op.p.name}“ gibt es schon.`);
+      d.players.push({ ...op.p }); return;
+    case 'renamePlayer': {
+      const p = P(op.id); if (!p) throw userErr('Spieler nicht gefunden.');
+      if (nameTaken(op.name, op.id)) throw userErr(`„${op.name}“ gibt es schon.`);
+      p.name = op.name; return;
+    }
+    case 'setActive': { const p = P(op.id); if (p) p.active = op.active; return; }
+    case 'deletePlayer':
+      if (d.games.some(g => g.a.includes(op.id) || g.b.includes(op.id))) throw userErr('Spieler hat Spiele – bitte deaktivieren statt löschen.');
+      d.players = d.players.filter(p => p.id !== op.id); return;
+    case 'addGame':
+      if (d.games.some(g => g.id === op.g.id)) return;
+      if (![...op.g.a, ...op.g.b].every(P)) throw userErr('Ein Spieler des Spiels existiert nicht mehr.');
+      d.games.push({ ...op.g }); return;
+    case 'editGame': {
+      const g = d.games.find(x => x.id === op.id);
+      if (!g) throw userErr('Das Spiel wurde inzwischen gelöscht.');
+      if (![...op.f.a, ...op.f.b].every(P)) throw userErr('Ein Spieler existiert nicht mehr.');
+      Object.assign(g, op.f); return;
+    }
+    case 'deleteGame': d.games = d.games.filter(g => g.id !== op.id); return;
+    case 'replaceAll': d.players = clone(op.players); d.games = clone(op.games); return;
+  }
+}
+
+/* ================= Cloud: Firebase Firestore (REST, ohne Zusatz-Bibliothek) ================= */
+const Cloud = {
+  cfg: null, // { project, key, code }
+  url() { return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(this.cfg.project)}/databases/(default)/documents/ligen/${encodeURIComponent(this.cfg.code)}?key=${encodeURIComponent(this.cfg.key)}`; },
+  async get() {
+    const r = await fetch(this.url(), { cache: 'no-store' });
+    if (r.status === 404) return { data: emptyData(), exists: false };
+    if (!r.ok) throw await httpErr(r);
+    const j = await r.json();
+    const txt = j.fields && j.fields.json && j.fields.json.stringValue || '';
+    return { data: txt ? normalize(JSON.parse(txt)) : emptyData(), exists: true, updateTime: j.updateTime };
+  },
+  // Schreiben nur, wenn sich das Dokument seit dem Lesen nicht verändert hat (sonst neu versuchen)
+  async put(d, updateTime) {
+    const pre = updateTime ? 'currentDocument.updateTime=' + encodeURIComponent(updateTime) : 'currentDocument.exists=false';
+    const r = await fetch(this.url() + '&' + pre, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: { json: { stringValue: JSON.stringify(d) }, updated: { stringValue: d.updated || '' } } }),
+    });
+    if (!r.ok) throw await httpErr(r);
+    return (await r.json()).updateTime;
+  },
+};
+async function httpErr(r) {
+  let j = {}; try { j = await r.json(); } catch (e) { }
+  const st = (j.error && j.error.status) || '';
+  const e = new Error((j.error && j.error.message) || ('HTTP ' + r.status));
+  e.conflict = st === 'FAILED_PRECONDITION' || st === 'ALREADY_EXISTS' || r.status === 409;
+  e.denied = r.status === 403 || st === 'PERMISSION_DENIED';
+  e.badCfg = r.status === 400 && !e.conflict;
+  return e;
+}
+
+const pending = () => lsGet(KEY.pending, []);
+function viewData() {
+  if (state.mode === 'local') return state.local;
+  const d = clone(state.remote || emptyData());
+  for (const op of pending()) { try { applyOp(d, op); } catch (e) { } }
+  return d;
+}
+function refreshView() { state.data = viewData(); render(); }
+
+let syncing = false, syncAgain = false;
+async function sync() {
+  if (state.mode !== 'cloud') return;
+  if (syncing) { syncAgain = true; return; }
+  syncing = true; renderStatus(true);
+  try {
+    for (let i = 0; i < 6; i++) {
+      const { data, exists, updateTime } = await Cloud.get();
+      const pend = pending();
+      if (!pend.length) { state.remote = data; break; }
+      const errs = [];
+      for (const op of pend) { try { applyOp(data, op); } catch (e) { errs.push(e.message); } }
+      data.rev = (data.rev || 0) + 1; data.updated = new Date().toISOString();
+      try { await Cloud.put(data, exists ? updateTime : null); }
+      catch (e) { if (e.conflict) { await sleep(250 * (i + 1)); continue; } throw e; }
+      const done = new Set(pend.map(o => o.opId));
+      lsSet(KEY.pending, pending().filter(o => !done.has(o.opId)));
+      state.remote = data;
+      errs.forEach(m => toast('Nicht übernommen: ' + m, true));
+      if (!pending().length) break;
+    }
+    lsSet(KEY.cache, state.remote);
+    state.online = true; state.syncErr = null; state.lastSync = new Date();
+  } catch (e) {
+    console.warn(e);
+    state.online = false; state.syncErr = e;
+  } finally {
+    syncing = false; refreshView();
+    if (syncAgain) { syncAgain = false; setTimeout(sync, 50); }
+  }
+}
+
+async function mutate(op, okMsg) {
+  op.opId = uid();
+  try {
+    if (state.mode === 'local') {
+      const d = clone(state.local); applyOp(d, op);
+      d.rev = (d.rev || 0) + 1; d.updated = new Date().toISOString();
+      state.local = d; lsSet(KEY.local, d);
+    } else {
+      applyOp(clone(state.data), op);           // prüfen, ob die Änderung gültig ist
+      lsSet(KEY.pending, [...pending(), op]);   // zwischenspeichern (geht auch offline)
+    }
+  } catch (e) { toast(e.message, true); return false; }
+  refreshView();
+  if (okMsg) toast(okMsg);
+  if (state.mode === 'cloud') sync();
+  return true;
+}
+
+/* ================= Elo & Statistik (identisch zur Desktop-Version) ================= */
+const sortedGames = d => [...d.games].sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : ((x.created || '') < (y.created || '') ? -1 : 1));
+const expected = (ra, rb) => 1 / (1 + Math.pow(10, (rb - ra) / 400));
+function compute(d) {
+  const P = {};
+  for (const p of d.players) P[p.id] = { id: p.id, name: p.name, active: p.active !== false, elo: START_ELO, peak: START_ELO, low: START_ELO, g: 0, w: 0, l: 0, gf: 0, ga: 0,
+    streak: 0, bestW: 0, worstL: 0, shutW: 0, shutL: 0, closeG: 0, closeW: 0, hist: [], mates: {}, opps: {}, form: [], last: null };
+  const info = {}, duos = {};
+  for (const g of sortedGames(d)) {
+    if (![...g.a, ...g.b].every(id => P[id])) continue;
+    const ra = (P[g.a[0]].elo + P[g.a[1]].elo) / 2, rb = (P[g.b[0]].elo + P[g.b[1]].elo) / 2;
+    const ea = expected(ra, rb), aWon = g.sa > g.sb, diff = Math.abs(g.sa - g.sb);
+    const dA = K_FACTOR * (1 + (diff - 1) / 18) * ((aWon ? 1 : 0) - ea);
+    info[g.id] = { dA, ea };
+    for (const [team, opp, f, a, won, dl] of [[g.a, g.b, g.sa, g.sb, aWon, dA], [g.b, g.a, g.sb, g.sa, !aWon, -dA]]) {
+      const key = [...team].sort().join('|');
+      const du = duos[key] || (duos[key] = { ids: [...team].sort(), g: 0, w: 0, gf: 0, ga: 0 });
+      du.g++; if (won) du.w++; du.gf += f; du.ga += a;
+      for (const id of team) {
+        const s = P[id];
+        s.elo += dl; s.g++; won ? s.w++ : s.l++; s.gf += f; s.ga += a;
+        s.streak = won ? (s.streak > 0 ? s.streak + 1 : 1) : (s.streak < 0 ? s.streak - 1 : -1);
+        s.bestW = Math.max(s.bestW, s.streak); s.worstL = Math.min(s.worstL, s.streak);
+        if (won && a === 0) s.shutW++; if (!won && f === 0) s.shutL++;
+        if (diff === 1) { s.closeG++; if (won) s.closeW++; }
+        s.peak = Math.max(s.peak, s.elo); s.low = Math.min(s.low, s.elo);
+        s.hist.push({ t: g.date, elo: s.elo, won }); s.form.push(won); s.last = g.date;
+        const mate = team.find(x => x !== id);
+        const m = s.mates[mate] || (s.mates[mate] = { g: 0, w: 0, gf: 0, ga: 0 }); m.g++; if (won) m.w++; m.gf += f; m.ga += a;
+        for (const o of opp) { const op = s.opps[o] || (s.opps[o] = { g: 0, w: 0 }); op.g++; if (won) op.w++; }
+      }
+    }
+  }
+  for (const s of Object.values(P)) {
+    const h = s.hist;
+    s.trend = h.length ? s.elo - (h.length > 10 ? h[h.length - 11].elo : START_ELO) : 0;
+    s.wr = s.g ? s.w / s.g : 0; s.gdAvg = s.g ? (s.gf - s.ga) / s.g : 0;
+  }
+  return { P, info, duos };
+}
+
+/* ================= Rendering ================= */
+const nameOf = id => (state.data.players.find(p => p.id === id) || { name: '?' }).name;
+const teamNames = ids => ids.map(id => esc(nameOf(id))).join(' &amp; ');
+const activePlayers = () => state.data.players.filter(p => p.active !== false).sort((x, y) => x.name.localeCompare(y.name, 'de'));
+const allPlayers = () => [...state.data.players].sort((x, y) => x.name.localeCompare(y.name, 'de'));
+const formDots = f => '<span class="form">' + f.slice(-5).map(w => `<span class="${w ? 'W' : 'L'}">${w ? 'S' : 'N'}</span>`).join('') + '</span>';
+const streakTxt = s => s > 0 ? `<span class="pos">${s} Siege</span>` : s < 0 ? `<span class="neg">${-s} Niederl.</span>` : '–';
+const kpi = (k, v, s = '') => `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
+const deltaTag = x => { const v = r0(x); return `<span class="delta ${v >= 0 ? 'p' : 'n'}">${sign(v)}</span>`; };
+
+function render() {
+  if (!state.data) return;
+  state.calc = compute(state.data);
+  for (const t of ['setup', 'game', 'table', 'archive', 'more']) $('v-' + t).classList.toggle('hidden', state.tab !== t);
+  $('nav').classList.toggle('hidden', state.tab === 'setup');
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === state.tab));
+  renderStatus();
+  if (state.tab === 'game') renderGame();
+  if (state.tab === 'table') renderTable();
+  if (state.tab === 'archive') renderArchive();
+  if (state.tab === 'more') renderMore();
+}
+
+function renderStatus(busy) {
+  const b = $('sync');
+  if (!state.mode) { b.classList.add('hidden'); return; }
+  b.classList.remove('hidden');
+  if (state.mode === 'local') { b.textContent = '🧪 Testmodus'; return; }
+  const n = pending().length;
+  if (busy || syncing) b.textContent = '⟳ Sync …';
+  else if (state.syncErr && state.syncErr.denied) b.textContent = '⚠ Kein Zugriff';
+  else if (state.syncErr && state.syncErr.badCfg) b.textContent = '⚠ Einstellungen';
+  else if (!state.online) b.textContent = n ? `📴 ${n} offen` : '📴 offline';
+  else if (n) b.textContent = `⏳ ${n} offen`;
+  else b.textContent = '☁ ' + (state.lastSync ? state.lastSync.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' }) : '✓');
+}
+
+/* ---------- Spiel eintragen ---------- */
+function validateGame(a, b, sa, sb) {
+  const ids = [...a, ...b];
+  if (ids.some(x => !x)) return 'Bitte 4 Spieler wählen.';
+  if (new Set(ids).size !== 4) return 'Ein Spieler ist doppelt.';
+  if (sa === null || sb === null || !Number.isInteger(sa) || !Number.isInteger(sb)) return 'Bitte das Ergebnis eingeben.';
+  if (Math.max(sa, sb) !== WIN_SCORE || Math.min(sa, sb) < 0 || Math.min(sa, sb) >= WIN_SCORE) return `Ein Team braucht genau ${WIN_SCORE} Tore, das andere 0–${WIN_SCORE - 1}.`;
+  return null;
+}
+function renderGame() {
+  const f = state.form, act = activePlayers(), actIds = new Set(act.map(p => p.id));
+  f.a = f.a.map(x => actIds.has(x) ? x : null); f.b = f.b.map(x => actIds.has(x) ? x : null);
+  const slot = (side, i) => { const id = f[side][i];
+    return `<button class="slot ${id ? 'filled' : 'empty'}" data-act="clearSlot" data-side="${side}" data-i="${i}">${id ? esc(nameOf(id)) + ' ✕' : 'Spieler ' + (i + 1)}</button>`; };
+  const pick = side => { let h = ''; for (let i = 0; i <= WIN_SCORE; i++) h += `<button data-act="score" data-side="${side}" data-v="${i}" class="${f['s' + side] === i ? 'on' : ''}">${i}</button>`; return `<div class="scorepick">${h}</div>`; };
+  const err = validateGame(f.a, f.b, f.sa, f.sb);
+  let pred = '';
+  const sel = [...f.a, ...f.b];
+  if (sel.every(Boolean)) {
+    const P = state.calc.P, ra = (P[f.a[0]].elo + P[f.a[1]].elo) / 2, rb = (P[f.b[0]].elo + P[f.b[1]].elo) / 2, ea = expected(ra, rb);
+    pred = `<div class="predict">Siegchance <b class="dotA">${r0(ea * 100)} %</b> : <b class="dotB">${r0((1 - ea) * 100)} %</b>
+      <div class="probbar"><div style="width:${ea * 100}%"></div><div style="width:${(1 - ea) * 100}%"></div></div></div>`;
+  }
+  const chips = act.map(p => { const c = f.a.includes(p.id) ? 'a' : f.b.includes(p.id) ? 'b' : '';
+    return `<button class="chip ${c}" data-act="chip" data-id="${p.id}">${esc(p.name)}</button>`; }).join('');
+  const recent = sortedGames(state.data).reverse().slice(0, 10);
+  $('v-game').innerHTML = `
+    <div class="card">
+      <div class="teams">
+        <div class="tbox a"><div class="tt">● Team Blau</div>${slot('a', 0)}${slot('a', 1)}</div>
+        <div class="tbox b"><div class="tt">● Team Rot</div>${slot('b', 0)}${slot('b', 1)}</div>
+      </div>
+      ${act.length < 4 ? `<p class="notice" style="margin-top:10px">Lege unter <a href="#" data-act="tab" data-tab="more">⚙️ Mehr</a> mindestens 4 Spieler an.</p>` : ''}
+      <div class="chips">${chips}</div>
+      <p class="hint">Spieler antippen: die ersten zwei → Blau, die nächsten zwei → Rot.</p>
+      <div class="tools">
+        <button class="btn" data-act="swap">⇄ Tausch</button><button class="btn" data-act="balance">⚖ Fair</button>
+        <button class="btn" data-act="shuffle">🎲 Zufall</button><button class="btn" data-act="clear">✕ Leeren</button>
+      </div>
+      <div class="bigscore"><span class="sa">${f.sa ?? '–'}</span> : <span class="sb">${f.sb ?? '–'}</span></div>
+      ${pred}
+      <div class="teams" style="margin-top:10px">
+        <div class="tbox a"><div class="tt">Tore Blau</div>${pick('a')}</div>
+        <div class="tbox b"><div class="tt">Tore Rot</div>${pick('b')}</div>
+      </div>
+      <p class="hint">Tore des Verlierers antippen – der Sieger bekommt automatisch ${WIN_SCORE}.</p>
+      <button class="btn primary block" style="margin-top:10px" data-act="saveGame" ${err ? 'disabled' : ''}>Spiel speichern</button>
+    </div>
+    <div class="card"><h2>Letzte 10 Spiele</h2>${gameList(recent)}</div>`;
+}
+
+function gameList(games) {
+  if (!games.length) return '<p class="muted">Noch keine Spiele.</p>';
+  const info = state.calc.info, pend = new Set(pending().filter(o => o.t === 'addGame' || o.t === 'editGame').map(o => o.t === 'addGame' ? o.g.id : o.id));
+  return games.map(g => {
+    const aW = g.sa > g.sb, d = info[g.id] ? info[g.id].dA : 0;
+    return `<div class="gitem" data-act="edit" data-id="${g.id}">
+      <div class="gmeta"><span>${fmtDate(g.date)}</span><span>${pend.has(g.id) ? '⏳ noch nicht hochgeladen' : '✎'}</span></div>
+      <div class="grow">
+        <div class="gt l ${aW ? 'win' : ''}">${teamNames(g.a)} <span class="dotA">●</span><br>${deltaTag(d)}</div>
+        <div class="gs"><span class="${aW ? 'w' : ''}">${g.sa}</span>:<span class="${!aW ? 'w' : ''}">${g.sb}</span></div>
+        <div class="gt ${!aW ? 'win' : ''}"><span class="dotB">●</span> ${teamNames(g.b)}<br>${deltaTag(-d)}</div>
+      </div></div>`;
+  }).join('');
+}
+
+/* ---------- Tabelle ---------- */
+function renderTable() {
+  const P = state.calc.P;
+  const sorts = [['elo', 'Elo'], ['wr', 'Winrate'], ['g', 'Spiele'], ['trend', 'Trend'], ['streak', 'Serie'], ['gdAvg', 'Tordiff.']];
+  const ranked = Object.values(P).filter(s => s.active && s.g > 0).sort((a, b) => b.elo - a.elo);
+  const rankOf = {}; ranked.forEach((s, i) => rankOf[s.id] = i + 1);
+  const rows = [...ranked].sort((a, b) => (b[state.sort] - a[state.sort]) || (b.elo - a.elo));
+  const medal = r => r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : r;
+  const none = Object.values(P).filter(s => s.active && !s.g);
+  $('v-table').innerHTML = `
+    <div class="card"><h2>Rangliste</h2>
+      <div class="sorts">${sorts.map(([k, l]) => `<button data-act="sort" data-k="${k}" class="${state.sort === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      ${rows.length ? rows.map(s => `<div class="lrow" data-act="player" data-id="${s.id}">
+        <div class="lrank">${medal(rankOf[s.id])}</div>
+        <div><div class="lname">${esc(s.name)}</div><div class="lsub">${s.g} Sp · ${pct(s.w, s.g)} · ${formDots(s.form)}</div></div>
+        <div class="lelo">${r0(s.elo)}<small class="${s.trend >= 0 ? 'pos' : 'neg'}">${sign(r0(s.trend))}</small></div></div>`).join('')
+        : '<p class="muted">Noch keine Spiele.</p>'}
+      ${none.length ? `<p class="small muted">Noch ohne Spiel: ${none.map(s => esc(s.name)).join(', ')}</p>` : ''}
+      <p class="small muted">Spieler antippen für Details · Trend = Elo-Änderung der letzten 10 Spiele</p>
+    </div>
+    <div class="card"><h2>Liga</h2>${globalStats()}</div>`;
+}
+function globalStats() {
+  const games = state.data.games, { P, info, duos } = state.calc;
+  if (!games.length) return '<p class="muted">Noch keine Spiele.</p>';
+  const goals = games.reduce((t, g) => t + g.sa + g.sb, 0), lg = games.map(g => Math.min(g.sa, g.sb));
+  const freq = {}; lg.forEach(x => freq[x] = (freq[x] || 0) + 1);
+  const common = Object.entries(freq).sort((a, b) => b[1] - a[1])[0];
+  let upset = null;
+  for (const g of games) { const i = info[g.id]; if (!i) continue; const p = g.sa > g.sb ? i.ea : 1 - i.ea; if (!upset || p < upset.p) upset = { g, p }; }
+  let dl = Object.values(duos).filter(d => d.ids.every(id => P[id]));
+  const minG = dl.some(d => d.g >= 3) ? 3 : 1;
+  dl = dl.filter(d => d.g >= minG).sort((a, b) => (b.w / b.g - a.w / a.g) || (b.g - a.g)).slice(0, 5);
+  let up = '–', upS = '';
+  if (upset) { const g = upset.g, aW = g.sa > g.sb; up = teamNames(aW ? g.a : g.b); upS = `${Math.max(g.sa, g.sb)}:${Math.min(g.sa, g.sb)} mit ${r0(upset.p * 100)} % Siegchance`; }
+  return `<div class="kpis">
+    ${kpi('Spiele', games.length, `${goals} Tore`)}
+    ${kpi('Häufigstes Ergebnis', `10:${common[0]}`, `${common[1]}×`)}
+    ${kpi('Krimis 10:9', lg.filter(x => x === 9).length)}
+    ${kpi('Zu-Null 10:0', lg.filter(x => x === 0).length)}
+    </div>
+    <div class="kpis" style="grid-template-columns:1fr;margin-top:8px">${kpi('Größte Überraschung', up, upS)}</div>
+    <h3>Beste Duos${minG > 1 ? ` (ab ${minG} Spielen)` : ''}</h3>
+    <table><tr><th>Duo</th><th>S-N</th><th>Winrate</th></tr>
+    ${dl.map(d => `<tr><td>${teamNames(d.ids)}</td><td>${d.w}-${d.g - d.w}</td><td><b>${pct(d.w, d.g)}</b></td></tr>`).join('')}</table>`;
+}
+function eloChart(hist) {
+  if (!hist.length) return '<p class="muted">Noch keine Spiele.</p>';
+  const pts = [START_ELO, ...hist.map(h => h.elo)], W = 360, H = 170, L = 34, R = 6, T = 10, B = 18;
+  let min = Math.min(...pts), max = Math.max(...pts);
+  if (max - min < 30) { const m = (max + min) / 2; min = m - 15; max = m + 15; }
+  min -= 4; max += 4;
+  const x = i => L + i * (W - L - R) / Math.max(1, pts.length - 1), y = v => T + (H - T - B) * (1 - (v - min) / (max - min));
+  const path = pts.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1)).join('');
+  const grid = [min + 4, (min + max) / 2, max - 4].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="cg"/><text x="${L - 4}" y="${y(v) + 3}" text-anchor="end" font-size="9" class="ct">${r0(v)}</text>`).join('');
+  const base = START_ELO > min && START_ELO < max ? `<line x1="${L}" x2="${W - R}" y1="${y(START_ELO)}" y2="${y(START_ELO)}" class="cb" stroke-dasharray="3 3"/>` : '';
+  const dots = pts.length <= 60 ? hist.map((h, i) => `<circle cx="${x(i + 1)}" cy="${y(h.elo)}" r="2.5" class="${h.won ? 'cw' : 'cx'}"/>`).join('') : '';
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">${grid}${base}<path d="${path}L${x(pts.length - 1)},${H - B}L${L},${H - B}Z" class="ca" opacity=".12"/>
+    <path d="${path}" fill="none" class="cl" stroke-width="2"/>${dots}
+    <text x="${L}" y="${H - 4}" font-size="9" class="ct">Start</text><text x="${W - R}" y="${H - 4}" font-size="9" class="ct" text-anchor="end">heute</text></svg>`;
+}
+function bestOf(map, minG, cmp, exclude) {
+  const base = Object.entries(map).filter(([id]) => state.calc.P[id] && (!exclude || state.calc.P[id].name !== exclude.name));
+  let list = base.filter(([, v]) => v.g >= minG); if (!list.length) list = base;
+  if (!list.length) return null;
+  list.sort(cmp); const [id, v] = list[0]; return { name: state.calc.P[id].name, ...v };
+}
+function openPlayer(id) {
+  const P = state.calc.P, s = P[id]; if (!s) return;
+  const byWr = ([, a], [, b]) => (b.w / b.g - a.w / a.g) || (b.g - a.g), byWrAsc = ([, a], [, b]) => (a.w / a.g - b.w / b.g) || (b.g - a.g), byG = ([, a], [, b]) => (b.g - a.g) || (b.w - a.w);
+  const bp = bestOf(s.mates, 3, byWr), wp = bestOf(s.mates, 3, byWrAsc, bp), fav = bestOf(s.opps, 3, byWr), nem = bestOf(s.opps, 3, byWrAsc, fav);
+  const rel = x => x ? esc(x.name) : '–', relS = x => x ? `${x.w}-${x.g - x.w} (${pct(x.w, x.g)})` : '';
+  const ranked = Object.values(P).filter(x => x.active && x.g).sort((a, b) => b.elo - a.elo), rank = ranked.findIndex(x => x.id === id) + 1;
+  const tbl = (map, goals) => { const rows = Object.entries(map).filter(([i]) => P[i]).sort(byG);
+    return rows.length ? `<table><tr><th>Spieler</th><th>Sp</th><th>S-N</th><th>Winrate</th></tr>${rows.map(([i, v]) => `<tr><td>${esc(P[i].name)}</td><td>${v.g}</td><td>${v.w}-${v.g - v.w}</td><td>${pct(v.w, v.g)}</td></tr>`).join('')}</table>` : ''; };
+  openSheet(`<h2>${esc(s.name)}</h2>
+    ${s.g ? `<div class="kpis">
+      ${kpi('Elo', r0(s.elo), rank ? `Platz ${rank} von ${ranked.length}` : '')}
+      ${kpi('Winrate', pct(s.w, s.g), `${s.w} S · ${s.l} N · ${formDots(s.form)}`)}
+      ${kpi('Peak / Tief', `${r0(s.peak)} <small class="muted">/ ${r0(s.low)}</small>`)}
+      ${kpi('Tore', `${s.gf}:${s.ga}`, `Ø Diff. ${sign(s.gdAvg.toFixed(1))}`)}
+      ${kpi('Serie', streakTxt(s.streak), `Rekord ${s.bestW} S / ${-s.worstL} N`)}
+      ${kpi('Knappe 10:9', s.closeG ? `${s.closeW}-${s.closeG - s.closeW}` : '–')}
+      ${kpi('Bester Partner', rel(bp), relS(bp))}
+      ${kpi('Schwächstes Duo', rel(wp), relS(wp))}
+      ${kpi('Lieblingsgegner', rel(fav), relS(fav))}
+      ${kpi('Angstgegner', rel(nem), relS(nem))}
+      ${kpi('Zu-Null', `${s.shutW} / ${s.shutL}`, '10:0 / 0:10')}
+      ${kpi('Zuletzt', s.last ? fmtDate(s.last) : '–')}
+    </div>
+    <h3>Elo-Verlauf</h3>${eloChart(s.hist)}
+    <h3>Mit Partner</h3>${tbl(s.mates)}
+    <h3>Gegen Gegner</h3>${tbl(s.opps)}` : '<p class="muted">Noch keine Spiele.</p>'}
+    <button class="btn block" style="margin-top:14px" data-act="closeSheet">Schließen</button>`);
+}
+
+/* ---------- Archiv ---------- */
+function renderArchive() {
+  if (state.archFilter && !state.data.players.some(p => p.id === state.archFilter)) state.archFilter = '';
+  let games = sortedGames(state.data).reverse();
+  if (state.archFilter) games = games.filter(g => g.a.includes(state.archFilter) || g.b.includes(state.archFilter));
+  $('v-archive').innerHTML = `<div class="card"><h2>Archiv <span class="small muted">(${games.length} Spiele)</span></h2>
+    <select data-chg="archFilter"><option value="">Alle Spieler</option>${allPlayers().map(p => `<option value="${p.id}" ${p.id === state.archFilter ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+    <div style="margin-top:8px">${gameList(games)}</div>
+    <p class="small muted">Spiel antippen zum Bearbeiten oder Löschen.</p></div>`;
+}
+function openEdit(id) {
+  const g = state.data.games.find(x => x.id === id); if (!g) return;
+  const sel = (n, v) => `<select id="e_${n}">${allPlayers().map(p => `<option value="${p.id}" ${p.id === v ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
+  openSheet(`<h2>Spiel bearbeiten</h2>
+    <div class="egrid"><div><div class="small dotA"><b>● Blau</b></div>${sel('a0', g.a[0])}${sel('a1', g.a[1])}</div>
+      <div><div class="small dotB"><b>● Rot</b></div>${sel('b0', g.b[0])}${sel('b1', g.b[1])}</div></div>
+    <div class="escore"><input type="number" inputmode="numeric" id="e_sa" min="0" max="10" value="${g.sa}"><b>:</b><input type="number" inputmode="numeric" id="e_sb" min="0" max="10" value="${g.sb}"></div>
+    <label class="f">Datum / Uhrzeit</label><input type="datetime-local" id="e_date" value="${toLocalInput(g.date)}">
+    <p class="small" style="color:var(--loss);min-height:18px" id="e_err"></p>
+    <button class="btn primary block" data-act="saveEdit" data-id="${g.id}">Speichern</button>
+    <div class="row" style="margin-top:8px;justify-content:space-between">
+      <button class="btn danger" data-act="delGame" data-id="${g.id}">🗑 Löschen</button><button class="btn" data-act="closeSheet">Abbrechen</button></div>`);
+}
+
+/* ---------- Mehr ---------- */
+function renderMore() {
+  const P = state.calc.P;
+  $('playerlist').innerHTML = allPlayers().map(p => { const s = P[p.id], ina = p.active === false;
+    return `<div class="prow"><span class="pn" style="${ina ? 'opacity:.5' : ''}">${esc(p.name)}</span>${ina ? '<span class="tag">inaktiv</span>' : ''}
+      <span class="small muted">${s.g} Sp</span>
+      <button class="btn sm" data-act="rename" data-id="${p.id}" title="Umbenennen">✎</button>
+      <button class="btn sm" data-act="toggleActive" data-id="${p.id}">${ina ? 'Aktiv.' : 'Deakt.'}</button>
+      ${s.g ? '' : `<button class="btn sm danger" data-act="delPlayer" data-id="${p.id}">🗑</button>`}</div>`; }).join('') || '<p class="muted">Noch keine Spieler.</p>';
+  const c = Cloud.cfg || lsGet(KEY.cloud, {}) || {};
+  $('storage').innerHTML = (state.mode === 'local'
+    ? `<p class="notice">🧪 <b>Testmodus:</b> Die Daten liegen nur auf diesem Handy. Kollegen sehen sie nicht.</p>`
+    : `<p class="notice">☁ <b>Cloud-Liga</b> verbunden (Projekt <code>${esc(c.project)}</code>). ${pending().length ? `${pending().length} Änderung(en) warten auf Upload.` : 'Alles hochgeladen.'}</p>
+       <div class="row" style="margin-top:8px"><button class="btn sm" data-act="syncNow">⟳ Jetzt synchronisieren</button><button class="btn sm" data-act="share">📤 Einladungslink</button></div>`) +
+    `<h3>Cloud (Firebase)</h3>
+    <label class="f">Projekt-ID</label><input type="text" id="c_project" value="${esc(c.project || '')}" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="z. B. wuzlkingz-12345">
+    <label class="f">Web-API-Key</label><input type="text" id="c_key" value="${esc(c.key || '')}" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="AIza…">
+    <label class="f">Liga-Code (geheim – wer ihn kennt, kann eintragen)</label>
+    <div class="row" style="flex-wrap:nowrap"><input type="text" id="c_code" value="${esc(c.code || '')}" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="mind. 12 Zeichen"><button class="btn sm" data-act="genCode">🎲</button></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary sm" data-act="connectCloud">Mit Cloud verbinden</button>
+      ${state.mode === 'cloud' ? '<button class="btn sm" data-act="toLocal">Zurück zum Testmodus</button>' : ''}
+    </div>`;
+  const d = state.data;
+  $('datainfo').textContent = `${d.players.length} Spieler · ${d.games.length} Spiele` + (d.updated ? ' · zuletzt geändert ' + fmtDate(d.updated) : '');
+  const th = lsGet(KEY.theme, 'system') || 'system';
+  $('themesel').innerHTML = [['system', 'Wie Handy'], ['light', '☀️ Hell'], ['dark', '🌙 Dunkel']].map(([k, l]) => `<button data-act="theme" data-k="${k}" class="${th === k ? 'on' : ''}">${l}</button>`).join('');
+}
+
+/* ---------- Sheet ---------- */
+function openSheet(html) { $('sheetbox').innerHTML = '<div class="grab"></div>' + html; $('sheet').classList.remove('hidden'); $('sheetbox').scrollTop = 0; }
+function closeSheet() { $('sheet').classList.add('hidden'); }
+
+/* ================= Aktionen ================= */
+const actions = {
+  tab(b, e) { e.preventDefault(); state.tab = b.dataset.tab; render(); window.scrollTo(0, 0); },
+  chip(b) {
+    const f = state.form, id = b.dataset.id;
+    for (const s of ['a', 'b']) { const i = f[s].indexOf(id); if (i >= 0) { f[s][i] = null; return renderGame(); } }
+    const free = [['a', 0], ['a', 1], ['b', 0], ['b', 1]].find(([s, i]) => !f[s][i]);
+    if (!free) return toast('Schon 4 Spieler – tippe einen an, um ihn zu entfernen');
+    f[free[0]][free[1]] = id; renderGame();
+  },
+  clearSlot(b) { state.form[b.dataset.side][+b.dataset.i] = null; renderGame(); },
+  score(b) {
+    const side = b.dataset.side, other = side === 'a' ? 'b' : 'a', v = +b.dataset.v, f = state.form;
+    f['s' + side] = v;
+    if (v < WIN_SCORE) f['s' + other] = WIN_SCORE; else if (f['s' + other] === WIN_SCORE) f['s' + other] = null;
+    renderGame();
+  },
+  swap() { const f = state.form; [f.a, f.b] = [f.b, f.a]; [f.sa, f.sb] = [f.sb, f.sa]; renderGame(); },
+  clear() { state.form = { a: [null, null], b: [null, null], sa: null, sb: null }; renderGame(); },
+  shuffle() {
+    const f = state.form, ids = [...f.a, ...f.b].filter(Boolean);
+    if (ids.length !== 4) return toast('Zuerst 4 Spieler wählen');
+    for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+    f.a = ids.slice(0, 2); f.b = ids.slice(2); renderGame();
+  },
+  balance() {
+    const f = state.form, ids = [...f.a, ...f.b].filter(Boolean), P = state.calc.P;
+    if (ids.length !== 4) return toast('Zuerst 4 Spieler wählen');
+    const [p, q, r, s] = ids, splits = [[[p, q], [r, s]], [[p, r], [q, s]], [[p, s], [q, r]]];
+    const diff = ([x, y]) => Math.abs(P[x[0]].elo + P[x[1]].elo - P[y[0]].elo - P[y[1]].elo);
+    splits.sort((x, y) => diff(x) - diff(y)); [f.a, f.b] = splits[0]; renderGame();
+  },
+  async saveGame() {
+    const f = state.form, err = validateGame(f.a, f.b, f.sa, f.sb);
+    if (err) return toast(err, true);
+    const now = new Date().toISOString();
+    const ok = await mutate({ t: 'addGame', g: { id: uid(), date: now, created: now, a: [...f.a], b: [...f.b], sa: f.sa, sb: f.sb } }, 'Spiel gespeichert ✔');
+    if (ok) { f.sa = null; f.sb = null; renderGame(); }
+  },
+  edit(b) { openEdit(b.dataset.id); },
+  async saveEdit(b) {
+    const v = n => $('e_' + n).value, a = [v('a0'), v('a1')], bb = [v('b0'), v('b1')];
+    const sa = parseInt(v('sa'), 10), sb = parseInt(v('sb'), 10);
+    const err = validateGame(a, bb, isNaN(sa) ? null : sa, isNaN(sb) ? null : sb);
+    if (err) { $('e_err').textContent = err; return; }
+    const dt = new Date(v('date')); if (isNaN(dt)) { $('e_err').textContent = 'Ungültiges Datum.'; return; }
+    if (await mutate({ t: 'editGame', id: b.dataset.id, f: { a, b: bb, sa, sb, date: dt.toISOString(), modified: new Date().toISOString() } }, 'Spiel geändert ✔')) closeSheet();
+  },
+  async delGame(b) {
+    const g = state.data.games.find(x => x.id === b.dataset.id); if (!g) return;
+    if (!confirm(`Spiel löschen?\n${g.a.map(nameOf).join(' & ')}  ${g.sa}:${g.sb}  ${g.b.map(nameOf).join(' & ')}`)) return;
+    if (await mutate({ t: 'deleteGame', id: g.id }, 'Spiel gelöscht')) closeSheet();
+  },
+  closeSheet,
+  sort(b) { state.sort = b.dataset.k; renderTable(); },
+  player(b) { openPlayer(b.dataset.id); },
+  async addPlayer() {
+    const inp = $('newPlayer'), name = inp.value.trim().replace(/\s+/g, ' ');
+    if (!name) return toast('Bitte einen Namen eingeben', true);
+    if (await mutate({ t: 'addPlayer', p: { id: uid(), name, active: true, created: new Date().toISOString() } }, `${name} angelegt ✔`)) inp.value = '';
+  },
+  async rename(b) {
+    const old = nameOf(b.dataset.id), name = (prompt('Neuer Name:', old) || '').trim().replace(/\s+/g, ' ');
+    if (name && name !== old) await mutate({ t: 'renamePlayer', id: b.dataset.id, name }, 'Umbenannt ✔');
+  },
+  async toggleActive(b) { const p = state.data.players.find(x => x.id === b.dataset.id); if (p) await mutate({ t: 'setActive', id: p.id, active: p.active === false }, 'Gespeichert ✔'); },
+  async delPlayer(b) { if (confirm(`„${nameOf(b.dataset.id)}“ löschen?`)) await mutate({ t: 'deletePlayer', id: b.dataset.id }, 'Gelöscht'); },
+  theme(b) {
+    const k = b.dataset.k; lsSet(KEY.theme, k);
+    document.documentElement.dataset.theme = k === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : k;
+    renderMore();
+  },
+  export() {
+    const blob = new Blob([JSON.stringify(state.data, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `kicker-daten-${today()}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  },
+  import() { $('importFile').click(); },
+  syncNow() { if (state.mode === 'cloud') sync(); else { state.tab = 'more'; render(); } },
+  genCode() {
+    const abc = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(16));
+    $('c_code').value = 'liga-' + Array.from(r, x => abc[x % abc.length]).join('');
+  },
+  async connectCloud() {
+    const cfg = { project: $('c_project').value.trim(), key: $('c_key').value.trim(), code: $('c_code').value.trim() };
+    if (!cfg.project || !cfg.key) return toast('Projekt-ID und API-Key eintragen', true);
+    if (cfg.code.length < 12 || !/^[A-Za-z0-9_-]+$/.test(cfg.code)) return toast('Liga-Code: mind. 12 Zeichen, nur Buchstaben, Zahlen, - und _', true);
+    await connectCloud(cfg, true);
+  },
+  toLocal() {
+    if (pending().length && !confirm('Es gibt noch nicht hochgeladene Änderungen. Trotzdem zum Testmodus wechseln?')) return;
+    lsSet(KEY.mode, 'local'); state.mode = 'local'; state.local = lsGet(KEY.local) || emptyData(); refreshView(); toast('Testmodus aktiv');
+  },
+  async share() {
+    const link = location.origin + location.pathname + '#liga=' + btoa(JSON.stringify(Cloud.cfg));
+    if (navigator.share) { try { await navigator.share({ title: 'WuzlkingZ', text: 'Unsere Kicker-Liga:', url: link }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(link); toast('Link kopiert ✔'); } catch (e) { prompt('Link kopieren:', link); }
+  },
+  startLocal() { lsSet(KEY.mode, 'local'); state.mode = 'local'; state.local = lsGet(KEY.local) || emptyData(); state.tab = 'game'; refreshView(); },
+  setupCloud() { state.mode = 'local'; state.local = lsGet(KEY.local) || emptyData(); lsSet(KEY.mode, 'local'); state.tab = 'more'; refreshView(); setTimeout(() => $('storage').scrollIntoView({ behavior: 'smooth' }), 50); },
+};
+
+async function connectCloud(cfg, interactive) {
+  Cloud.cfg = cfg;
+  toast('Verbinde …');
+  try {
+    let { data, exists } = await Cloud.get();
+    if (!exists) {
+      const local = state.local || lsGet(KEY.local);
+      const upload = interactive && local && (local.players.length || local.games.length) &&
+        confirm(`Diese Liga ist noch leer.\n\nSollen die Daten aus dem Testmodus (${local.players.length} Spieler, ${local.games.length} Spiele) hochgeladen werden?`);
+      data = upload ? clone(local) : emptyData();
+      data.rev = (data.rev || 0) + 1; data.updated = new Date().toISOString();
+      await Cloud.put(data, null);
+    }
+    lsSet(KEY.cloud, cfg); lsSet(KEY.mode, 'cloud'); lsSet(KEY.pending, []); lsSet(KEY.cache, data);
+    state.mode = 'cloud'; state.remote = data; state.online = true; state.syncErr = null; state.lastSync = new Date();
+    if (state.tab === 'setup') state.tab = 'game';
+    refreshView(); toast('Mit Cloud-Liga verbunden ✔');
+    return true;
+  } catch (e) {
+    Cloud.cfg = lsGet(KEY.cloud);
+    toast(e.denied ? 'Kein Zugriff – Firestore-Regeln prüfen.' : e.badCfg ? 'Projekt-ID oder API-Key falsch?' : 'Verbindung fehlgeschlagen: ' + e.message, true);
+    return false;
+  }
+}
+
+/* ================= Events ================= */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const fn = actions[b.dataset.act]; if (fn) fn(b, e);
+});
+document.addEventListener('change', e => { if (e.target.dataset.chg === 'archFilter') { state.archFilter = e.target.value; renderArchive(); } });
+$('newPlayer').addEventListener('keydown', e => { if (e.key === 'Enter') actions.addPlayer(); });
+$('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+$('importFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  try {
+    const imp = normalize(JSON.parse(await file.text()));
+    if (!confirm(`Import: ${imp.players.length} Spieler, ${imp.games.length} Spiele.\nAktuelle Daten werden ERSETZT. Fortfahren?`)) return;
+    await mutate({ t: 'replaceAll', players: imp.players, games: imp.games }, 'Import erfolgreich ✔');
+  } catch (err) { toast('Import fehlgeschlagen: ' + err.message, true); }
+});
+setInterval(() => { if (!document.hidden && state.mode === 'cloud') sync(); }, POLL_MS);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && state.mode === 'cloud') sync(); });
+window.addEventListener('online', () => { if (state.mode === 'cloud') sync(); });
+
+/* ================= Start ================= */
+async function init() {
+  // Einladungslink: …#liga=<config>
+  const m = location.hash.match(/liga=([^&]+)/);
+  if (m) {
+    history.replaceState(null, '', location.pathname + location.search);
+    try {
+      const cfg = JSON.parse(atob(decodeURIComponent(m[1])));
+      if (cfg.project && cfg.key && cfg.code && confirm('Mit der WuzlkingZ-Cloud-Liga verbinden?')) {
+        state.local = lsGet(KEY.local) || emptyData(); state.data = state.local;
+        if (await connectCloud(cfg, false)) return;
+      }
+    } catch (e) { toast('Einladungslink ungültig', true); }
+  }
+  const mode = lsGet(KEY.mode);
+  if (mode === 'cloud' && lsGet(KEY.cloud)) {
+    state.mode = 'cloud'; Cloud.cfg = lsGet(KEY.cloud);
+    state.remote = lsGet(KEY.cache) || emptyData();   // sofort anzeigen, auch offline
+    refreshView(); sync(); return;
+  }
+  if (mode === 'local') { state.mode = 'local'; state.local = lsGet(KEY.local) || emptyData(); refreshView(); return; }
+  // Erster Start
+  state.data = emptyData(); state.tab = 'setup';
+  $('v-setup').innerHTML = `<div class="card">
+    <h2>Willkommen bei WuzlkingZ ⚽</h2>
+    <p>Kicker-Spiele direkt am Tisch eintragen – 2 gegen 2, bis 10.</p>
+    <button class="btn primary block" data-act="startLocal">🧪 Testmodus starten</button>
+    <p class="small muted">Daten bleiben nur auf diesem Handy. Ideal zum Ausprobieren. Du kannst echte Daten aus der Desktop-Version importieren.</p>
+    <button class="btn block" style="margin-top:8px" data-act="setupCloud">☁ Mit Cloud-Liga verbinden</button>
+    <p class="small muted">Gemeinsame Liga für alle. Wenn du einen Einladungslink bekommen hast, öffne einfach diesen.</p>
+    <p class="small muted">Tipp: Über das Browser-Menü „Zum Startbildschirm hinzufügen“ wird WuzlkingZ wie eine App gestartet.</p></div>`;
+  render();
+}
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+init();
+</script>
+</body>
+</html>

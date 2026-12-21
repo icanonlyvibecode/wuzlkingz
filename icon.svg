@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="0" fill="#1f7a4d"/>
+  <rect x="56" y="56" width="400" height="400" rx="40" fill="none" stroke="#ffffff" stroke-opacity=".25" stroke-width="10"/>
+  <line x1="256" y1="56" x2="256" y2="456" stroke="#ffffff" stroke-opacity=".25" stroke-width="10"/>
+  <circle cx="256" cy="256" r="70" fill="none" stroke="#ffffff" stroke-opacity=".25" stroke-width="10"/>
+  <path d="M136 170 L176 270 L216 196 L256 270 L296 196 L336 270 L376 170 L352 300 L160 300 Z" fill="#ffd34d" stroke="#ffd34d" stroke-width="12" stroke-linejoin="round"/>
+  <text x="256" y="408" text-anchor="middle" font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="104" fill="#ffffff">WZ</text>
+</svg>

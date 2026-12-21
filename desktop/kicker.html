@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WuzlkingZ</title>
+<script>/* Theme vor dem Rendern setzen (kein Aufblitzen) */
+(function(){try{var t=localStorage.getItem('kicker-liga-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;}catch(e){}})();</script>
+<style>
+:root{
+  --bg:#f3f5f2;--card:#fff;--ink:#1d2421;--muted:#6b756f;--line:#e2e7e3;
+  --accent:#1f7a4d;--accent-soft:#e3f2ea;--a:#2563eb;--a-soft:#e8efff;--b:#d23c3c;--b-soft:#fdecec;
+  --win:#1f7a4d;--loss:#c0392b;--radius:12px;
+  --header:#1f7a4d;--field:#fff;--field-line:#cfd6d1;--hover:#f6f8f6;--soft:#f3f5f3;--kpi:#f7f9f7;--row-hover:#f7faf8;
+  --a-line:#c9d8fb;--b-line:#f4c9c9;--win-bg:#e3f2ea;--loss-bg:#fbe9e7;--tag:#eceeed;--grid:#e8ece9;--base:#b9c2bc;--toast:#1d2421;
+  color-scheme:light;
+}
+[data-theme=dark]{
+  --bg:#121614;--card:#1b211e;--ink:#e4ebe7;--muted:#93a199;--line:#2c3531;
+  --accent:#2f9e66;--accent-soft:#1d3329;--a:#5b8cff;--a-soft:#1a2440;--b:#f06464;--b-soft:#3a1d1f;
+  --win:#45c283;--loss:#f06464;
+  --header:#16352a;--field:#232a26;--field-line:#3a4540;--hover:#26302b;--soft:#232a26;--kpi:#20272a;--row-hover:#222a26;
+  --a-line:#2c3e6b;--b-line:#5a2b2e;--win-bg:#1d3a2b;--loss-bg:#3d2224;--tag:#2a332f;--grid:#2c3531;--base:#4a5751;--toast:#e4ebe7;
+  color-scheme:dark;
+}
+[data-theme=dark] #toast:not(.bad){color:#121614}
+[data-theme=dark] .form span,[data-theme=dark] .btn.primary{color:#fff}
+.themebtn{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:6px;padding:3px 9px;cursor:pointer;font-size:14px}
+.chart .cg{stroke:var(--grid)}.chart .ct{fill:var(--muted)}.chart .cb{stroke:var(--base)}.chart .cl{stroke:var(--accent)}.chart .ca{fill:var(--accent)}
+.chart .cw{fill:var(--win)}.chart .cx{fill:var(--loss)}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+button,select,input{font:inherit}
+header{background:var(--header);color:#fff;position:sticky;top:0;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.hwrap{max-width:1100px;margin:0 auto;padding:10px 16px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.brand{font-weight:700;font-size:20px;letter-spacing:.2px}
+.status{margin-left:auto;font-size:12.5px;opacity:.9;display:flex;gap:10px;align-items:center}
+.status button{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:6px;padding:3px 8px;cursor:pointer}
+nav{width:100%;display:flex;gap:4px;overflow-x:auto}
+nav button{background:none;border:0;color:#fff;opacity:.75;padding:10px 14px;cursor:pointer;border-bottom:3px solid transparent;font-weight:600;white-space:nowrap}
+nav button.on{opacity:1;border-color:#fff}
+main{max-width:1100px;margin:0 auto;padding:18px 16px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:17px}
+.card h3{margin:16px 0 8px;font-size:15px}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.primary:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.btn.danger{color:var(--loss)}
+.btn.sm{padding:3px 8px;font-size:13px}
+.btn.big{padding:11px 22px;font-size:16px}
+select,input[type=text],input[type=number],input[type=datetime-local]{border:1px solid var(--field-line);border-radius:8px;padding:7px 9px;background:var(--field);color:var(--ink);min-width:0}
+.hidden{display:none!important}
+
+/* Spiel-Eingabe */
+.teams{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:stretch}
+.team{border-radius:10px;padding:12px}
+.team.ta{background:var(--a-soft);border:1px solid var(--a-line)}
+.team.tb{background:var(--b-soft);border:1px solid var(--b-line)}
+.team h3{margin:0 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.6px}
+.ta h3{color:var(--a)}.tb h3{color:var(--b)}
+.team select{width:100%;margin-bottom:8px}
+.vs{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;font-weight:700;color:var(--muted)}
+.scorepick{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin-top:4px}
+.scorepick button{border:1px solid var(--field-line);background:var(--field);color:var(--ink);border-radius:6px;padding:6px 0;cursor:pointer;font-weight:600}
+.ta .scorepick button.on{background:var(--a);border-color:var(--a);color:#fff}
+.tb .scorepick button.on{background:var(--b);border-color:var(--b);color:#fff}
+.bigscore{font-size:34px;font-weight:800;text-align:center;min-width:110px}
+.bigscore .sa{color:var(--a)}.bigscore .sb{color:var(--b)}
+.predict{font-size:13px;color:var(--muted);text-align:center;margin-top:10px}
+.probbar{height:8px;border-radius:5px;overflow:hidden;display:flex;margin:6px auto 0;max-width:420px}
+.probbar div:first-child{background:var(--a)}.probbar div:last-child{background:var(--b)}
+.formfoot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.hint{font-size:12.5px;color:var(--muted)}
+.err{color:var(--loss);font-size:13px;min-height:18px}
+
+/* Spiele-Liste */
+.game{display:grid;grid-template-columns:105px 1fr 74px 1fr auto;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)}
+.game:last-child{border-bottom:0}
+.gdate{font-size:12.5px;color:var(--muted)}
+.gteam{font-size:14px}
+.gteam.l{text-align:right}
+.gteam.win{font-weight:700}
+.gscore{text-align:center;font-weight:800;font-size:18px;background:var(--soft);border-radius:8px;padding:3px 0}
+.gscore .w{color:var(--win)}
+.delta{font-size:11.5px;font-weight:600;padding:1px 5px;border-radius:5px;white-space:nowrap}
+.delta.p{color:var(--win);background:var(--win-bg)}.delta.n{color:var(--loss);background:var(--loss-bg)}
+.gact{display:flex;gap:4px}
+.dotA{color:var(--a)}.dotB{color:var(--b)}
+
+/* Tabellen */
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);cursor:pointer;user-select:none;position:sticky;top:0;background:var(--card)}
+th.nos{cursor:default}
+th:first-child,td:first-child,th.l,td.l{text-align:left}
+tbody tr:hover{background:var(--row-hover)}
+tr.click{cursor:pointer}
+.rank{color:var(--muted);width:28px}
+.pname{font-weight:600}
+.form span{display:inline-block;width:16px;height:16px;border-radius:4px;margin-left:2px;font-size:10px;line-height:16px;text-align:center;color:#fff;font-weight:700}
+.form .W{background:var(--win)}.form .L{background:var(--loss)}
+.pos{color:var(--win)}.neg{color:var(--loss)}
+.medal{font-size:15px}
+
+/* Stats */
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--kpi);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi .v{font-size:21px;font-weight:700}
+.kpi .k{font-size:12px;color:var(--muted)}
+.kpi .s{font-size:12px;color:var(--muted)}
+.chart{width:100%;height:auto;display:block}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.plist .prow{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.plist .prow:last-child{border-bottom:0}
+.plist .prow .pname{flex:1}
+.tag{font-size:11px;padding:2px 7px;border-radius:10px;background:var(--tag);color:var(--muted)}
+
+/* Setup */
+#setup{max-width:640px;margin:40px auto}
+#setup ol{padding-left:20px}
+#setup li{margin-bottom:6px}
+
+/* Modal + Toast */
+#modal{position:fixed;inset:0;background:rgba(20,30,25,.45);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+#modal .box{background:var(--card);border-radius:14px;padding:20px;max-width:620px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+#modal .box h2{margin-top:0}
+.mgrid{display:grid;grid-template-columns:1fr 80px 1fr;gap:10px;align-items:center}
+.mgrid select{width:100%;margin-bottom:6px}
+.mgrid input[type=number]{width:100%;text-align:center;font-size:20px;font-weight:700}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--toast);color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+#toast.bad{background:var(--loss)}
+
+@media (max-width:760px){
+  .teams{grid-template-columns:1fr}
+  .vs{flex-direction:row}
+  .game{grid-template-columns:1fr 64px 1fr;grid-template-areas:"d d d" "l s r" "x x x"}
+  .gdate{grid-area:d}.game .gteam.l{grid-area:l}.gscore{grid-area:s}.game .gteam.r{grid-area:r}.gact{grid-area:x;justify-content:flex-end}
+  .grid2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <div class="brand">⚽ WuzlkingZ</div>
+    <div class="status" id="status"></div>
+    <button class="themebtn" data-act="theme" id="themeBtn" title="Hell/Dunkel umschalten"></button>
+    <nav id="nav" class="hidden">
+      <button data-act="tab" data-tab="home">Neues Spiel</button>
+      <button data-act="tab" data-tab="stats">Rangliste &amp; Stats</button>
+      <button data-act="tab" data-tab="archive">Archiv</button>
+      <button data-act="tab" data-tab="players">Spieler</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- Einrichtung -->
+  <section id="setup" class="card hidden"></section>
+
+  <!-- Neues Spiel -->
+  <section id="tab-home" class="hidden">
+    <div class="card"><h2>Neues Spiel eintragen</h2><div id="gameform"></div></div>
+    <div class="card"><h2>Letzte 10 Spiele</h2><div id="recent"></div>
+      <div class="row" style="margin-top:10px"><button class="btn sm" data-act="tab" data-tab="archive">Alle Spiele im Archiv →</button></div>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <section id="tab-stats" class="hidden">
+    <div class="card"><h2>Rangliste</h2><div id="leaderboard"></div>
+      <p class="hint">Spalten anklicken zum Sortieren · Zeile anklicken für Spieler-Details · Elo-Start: 1000</p>
+    </div>
+    <div class="card" id="playerdetail"></div>
+    <div class="card"><h2>Liga-Statistik</h2><div id="globalstats"></div></div>
+  </section>
+
+  <!-- Archiv -->
+  <section id="tab-archive" class="hidden">
+    <div class="card">
+      <h2>Archiv</h2>
+      <div class="row" style="margin-bottom:10px">
+        <label class="small muted">Spieler-Filter</label>
+        <select id="archFilter" data-chg="archFilter"></select>
+        <span class="small muted" id="archCount"></span>
+      </div>
+      <div id="archive"></div>
+    </div>
+  </section>
+
+  <!-- Spieler -->
+  <section id="tab-players" class="hidden">
+    <div class="card">
+      <h2>Neuen Spieler anlegen</h2>
+      <div class="row">
+        <input type="text" id="newPlayer" placeholder="Name, z. B. Max M." maxlength="30" style="flex:1;min-width:200px">
+        <button class="btn primary" data-act="addPlayer">Anlegen</button>
+      </div>
+    </div>
+    <div class="card"><h2>Alle Spieler</h2><div id="playerlist" class="plist"></div>
+      <p class="hint">Spieler mit Spielen können nicht gelöscht, aber deaktiviert werden (sie verschwinden dann aus der Auswahl und der Rangliste, ihre Spiele bleiben erhalten).</p>
+    </div>
+    <div class="card"><h2>Daten</h2>
+      <p class="small muted" id="datainfo"></p>
+      <div class="row">
+        <button class="btn" data-act="export">Daten exportieren (JSON)</button>
+        <button class="btn" data-act="import">Daten importieren …</button>
+        <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="modal" class="hidden"><div class="box" id="modalbox"></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================= Konfiguration ================= */
+const FILE_NAME = 'kicker-daten.json';
+const BACKUP_DIR = 'backups';
+const BACKUPS_KEEP = 60;
+const MODE_KEY = 'kicker-liga-mode';
+const LOCAL_DATA_KEY = 'kicker-liga-data';
+const START_ELO = 1000;
+const K_FACTOR = 32;
+const WIN_SCORE = 10;
+const POLL_MS = 60000; // alle 60 Sekunden nach Änderungen schauen
+
+/* ================= Zustand ================= */
+const state = {
+  data: null,
+  calc: null,
+  tab: 'home',
+  form: { a: [null, null], b: [null, null], sa: null, sb: null },
+  sort: { key: 'elo', dir: -1 },
+  selected: null,
+  archFilter: '',
+  lastSync: null,
+};
+
+/* ================= Hilfsfunktionen ================= */
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pct = (w, g) => g ? Math.round(100 * w / g) + ' %' : '–';
+const r0 = x => Math.round(x);
+const sign = x => (x > 0 ? '+' : '') + x;
+function fmtDate(iso, withYear = true) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit', ...(withYear ? { year: '2-digit' } : {}) }) +
+    ' ' + d.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
+}
+function toLocalInput(iso) { const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
+function today() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+
+let toastTimer;
+function toast(msg, bad = false) {
+  const t = $('toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = '', bad ? 5000 : 2500);
+}
+
+function emptyData() { return { app: 'kicker-liga', version: 1, rev: 0, updated: null, players: [], games: [] }; }
+function normalize(d) {
+  if (!d || typeof d !== 'object') throw new Error('Ungültige Datei');
+  d.players = Array.isArray(d.players) ? d.players : [];
+  d.games = Array.isArray(d.games) ? d.games : [];
+  d.rev = d.rev || 0;
+  return d;
+}
+
+/* ================= IndexedDB (merkt sich den gewählten Ordner) ================= */
+function idbOpen() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('kicker-liga', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function idbGet(k) {
+  const db = await idbOpen();
+  return new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+}
+async function idbSet(k, v) {
+  const db = await idbOpen();
+  return new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); });
+}
+
+/* ================= Speicher (Netzlaufwerk-Ordner oder lokaler Testmodus) ================= */
+const Store = {
+  mode: null, // 'fs' | 'local'
+  dir: null,
+  async readText() {
+    if (this.mode === 'local') return localStorage.getItem(LOCAL_DATA_KEY) || '';
+    try {
+      const fh = await this.dir.getFileHandle(FILE_NAME);
+      return await (await fh.getFile()).text();
+    } catch (e) { if (e.name === 'NotFoundError') return ''; throw e; }
+  },
+  async read() {
+    let err;
+    for (let i = 0; i < 4; i++) {
+      try {
+        const text = await this.readText();
+        return { text, data: text.trim() ? normalize(JSON.parse(text)) : emptyData() };
+      } catch (e) { err = e; await sleep(250 * (i + 1)); }
+    }
+    throw err;
+  },
+  async write(d) {
+    const txt = JSON.stringify(d, null, 1);
+    if (this.mode === 'local') { localStorage.setItem(LOCAL_DATA_KEY, txt); return; }
+    const fh = await this.dir.getFileHandle(FILE_NAME, { create: true });
+    const w = await fh.createWritable();
+    await w.write(txt); await w.close();
+  },
+  async exists() {
+    if (this.mode === 'local') return true;
+    try { await this.dir.getFileHandle(FILE_NAME); return true; } catch (e) { return false; }
+  },
+  // Eine Sicherung pro Tag (Stand vor der ersten Änderung des Tages)
+  async backup(prevText) {
+    if (this.mode !== 'fs' || !prevText.trim()) return;
+    try {
+      const bd = await this.dir.getDirectoryHandle(BACKUP_DIR, { create: true });
+      const name = `kicker-daten-${today()}.json`;
+      try { await bd.getFileHandle(name); return; } catch (e) { /* noch keine Sicherung heute */ }
+      const fh = await bd.getFileHandle(name, { create: true });
+      const w = await fh.createWritable(); await w.write(prevText); await w.close();
+      const names = [];
+      for await (const [n] of bd.entries()) if (/^kicker-daten-\d{4}-\d\d-\d\d\.json$/.test(n)) names.push(n);
+      names.sort();
+      for (const n of names.slice(0, Math.max(0, names.length - BACKUPS_KEEP))) await bd.removeEntry(n);
+    } catch (e) { console.warn('Backup fehlgeschlagen', e); }
+  },
+};
+
+/* Jede Änderung: frisch einlesen -> Änderung anwenden -> schreiben.
+   So gehen Einträge von Kollegen, die parallel speichern, nicht verloren. */
+let busy = false;
+async function mutate(fn, okMsg) {
+  if (busy) { toast('Speichere gerade … bitte kurz warten'); return false; }
+  busy = true;
+  try {
+    const { text, data } = await Store.read();
+    await Store.backup(text);
+    fn(data);
+    data.rev = (data.rev || 0) + 1;
+    data.updated = new Date().toISOString();
+    await Store.write(data);
+    state.data = data; state.lastSync = new Date();
+    render();
+    if (okMsg) toast(okMsg);
+    return true;
+  } catch (e) {
+    console.error(e);
+    toast(e.userMsg ? e.message : 'Fehler beim Speichern: ' + e.message, true);
+    return false;
+  } finally { busy = false; }
+}
+function userErr(msg) { const e = new Error(msg); e.userMsg = true; return e; }
+
+async function refresh(force) {
+  if (!Store.mode || busy) return;
+  try {
+    const { data } = await Store.read();
+    state.lastSync = new Date();
+    if (force || !state.data || data.rev !== state.data.rev || data.updated !== state.data.updated) { state.data = data; render(); }
+    else renderStatus();
+  } catch (e) { console.warn('Aktualisieren fehlgeschlagen', e); renderStatus(true); }
+}
+
+/* ================= Elo & Statistik ================= */
+function sortedGames(d) {
+  return [...d.games].sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : ((x.created || '') < (y.created || '') ? -1 : 1));
+}
+function expected(ra, rb) { return 1 / (1 + Math.pow(10, (rb - ra) / 400)); }
+
+function compute(d) {
+  const P = {};
+  for (const p of d.players) P[p.id] = {
+    id: p.id, name: p.name, active: p.active !== false,
+    elo: START_ELO, peak: START_ELO, low: START_ELO, g: 0, w: 0, l: 0, gf: 0, ga: 0,
+    streak: 0, bestW: 0, worstL: 0, shutW: 0, shutL: 0, closeG: 0, closeW: 0,
+    hist: [], mates: {}, opps: {}, form: [], last: null,
+  };
+  const info = {}, duos = {};
+  for (const g of sortedGames(d)) {
+    if (![...g.a, ...g.b].every(id => P[id])) continue;
+    const ra = (P[g.a[0]].elo + P[g.a[1]].elo) / 2, rb = (P[g.b[0]].elo + P[g.b[1]].elo) / 2;
+    const ea = expected(ra, rb);
+    const aWon = g.sa > g.sb, diff = Math.abs(g.sa - g.sb);
+    // Klarere Siege zählen etwas mehr: 10:9 -> x1.0, 10:0 -> x1.5
+    const mult = 1 + (diff - 1) / 18;
+    const dA = K_FACTOR * mult * ((aWon ? 1 : 0) - ea);
+    info[g.id] = { dA, ea, ra, rb };
+    const sides = [[g.a, g.b, g.sa, g.sb, aWon, dA], [g.b, g.a, g.sb, g.sa, !aWon, -dA]];
+    for (const [team, opp, f, a, won, dl] of sides) {
+      const key = [...team].sort().join('|');
+      const du = duos[key] || (duos[key] = { ids: [...team].sort(), g: 0, w: 0, gf: 0, ga: 0 });
+      du.g++; if (won) du.w++; du.gf += f; du.ga += a;
+      for (const id of team) {
+        const s = P[id];
+        s.elo += dl; s.g++; won ? s.w++ : s.l++; s.gf += f; s.ga += a;
+        s.streak = won ? (s.streak > 0 ? s.streak + 1 : 1) : (s.streak < 0 ? s.streak - 1 : -1);
+        s.bestW = Math.max(s.bestW, s.streak); s.worstL = Math.min(s.worstL, s.streak);
+        if (won && a === 0) s.shutW++;
+        if (!won && f === 0) s.shutL++;
+        if (diff === 1) { s.closeG++; if (won) s.closeW++; }
+        s.peak = Math.max(s.peak, s.elo); s.low = Math.min(s.low, s.elo);
+        s.hist.push({ t: g.date, elo: s.elo, won });
+        s.form.push(won); s.last = g.date;
+        const mate = team.find(x => x !== id);
+        const m = s.mates[mate] || (s.mates[mate] = { g: 0, w: 0, gf: 0, ga: 0 });
+        m.g++; if (won) m.w++; m.gf += f; m.ga += a;
+        for (const o of opp) { const op = s.opps[o] || (s.opps[o] = { g: 0, w: 0 }); op.g++; if (won) op.w++; }
+      }
+    }
+  }
+  for (const s of Object.values(P)) {
+    const h = s.hist;
+    s.trend = h.length ? s.elo - (h.length > 10 ? h[h.length - 11].elo : START_ELO) : 0;
+    s.wr = s.g ? s.w / s.g : 0;
+    s.gdAvg = s.g ? (s.gf - s.ga) / s.g : 0;
+  }
+  return { P, info, duos };
+}
+
+/* ================= Rendering ================= */
+const nameOf = id => (state.data.players.find(p => p.id === id) || { name: '?' }).name;
+const teamNames = ids => ids.map(id => esc(nameOf(id))).join(' &amp; ');
+const activePlayers = () => state.data.players.filter(p => p.active !== false).sort((x, y) => x.name.localeCompare(y.name, 'de'));
+const allPlayersSorted = () => [...state.data.players].sort((x, y) => x.name.localeCompare(y.name, 'de'));
+
+function render() {
+  if (!state.data) return;
+  state.calc = compute(state.data);
+  for (const t of ['home', 'stats', 'archive', 'players']) $('tab-' + t).classList.toggle('hidden', state.tab !== t);
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === state.tab));
+  renderStatus();
+  if (state.tab === 'home') { renderForm(); $('recent').innerHTML = gameList(sortedGames(state.data).reverse().slice(0, 10)); }
+  if (state.tab === 'stats') { renderLeaderboard(); renderPlayerDetail(); renderGlobal(); }
+  if (state.tab === 'archive') renderArchive();
+  if (state.tab === 'players') renderPlayers();
+}
+
+function renderStatus(err) {
+  const s = $('status');
+  if (!Store.mode) { s.innerHTML = ''; return; }
+  const where = Store.mode === 'fs' ? '📁 ' + esc(Store.dir.name) : '🧪 Lokaler Testmodus';
+  const sync = state.lastSync ? 'aktualisiert ' + state.lastSync.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+  s.innerHTML = `<span>${where}</span><span>${err ? '⚠ Datei nicht erreichbar' : sync}</span>
+    <button data-act="refresh" title="Jetzt neu laden">⟳</button><button data-act="switch">Ordner wechseln</button>`;
+}
+
+/* ---------- Spiel-Formular ---------- */
+function playerSelect(slot, val, taken) {
+  const opts = activePlayers().map(p =>
+    `<option value="${p.id}" ${p.id === val ? 'selected' : ''} ${taken.includes(p.id) && p.id !== val ? 'disabled' : ''}>${esc(p.name)}</option>`).join('');
+  return `<select data-chg="slot" data-slot="${slot}"><option value="">– Spieler wählen –</option>${opts}</select>`;
+}
+function scorePick(side, val) {
+  let h = '';
+  for (let i = 0; i <= WIN_SCORE; i++) h += `<button data-act="score" data-side="${side}" data-v="${i}" class="${val === i ? 'on' : ''}">${i}</button>`;
+  return `<div class="scorepick">${h}</div>`;
+}
+function validateGame(a, b, sa, sb) {
+  const ids = [...a, ...b];
+  if (ids.some(x => !x)) return 'Bitte alle 4 Spieler auswählen.';
+  if (new Set(ids).size !== 4) return 'Ein Spieler ist doppelt ausgewählt.';
+  if (sa === null || sb === null || isNaN(sa) || isNaN(sb)) return 'Bitte das Ergebnis eingeben.';
+  if (!Number.isInteger(sa) || !Number.isInteger(sb)) return 'Ungültiges Ergebnis.';
+  if (Math.max(sa, sb) !== WIN_SCORE || Math.min(sa, sb) < 0 || Math.min(sa, sb) >= WIN_SCORE) return `Ein Team muss genau ${WIN_SCORE} Tore haben, das andere 0–${WIN_SCORE - 1}.`;
+  return null;
+}
+function renderForm() {
+  const f = state.form;
+  // Inaktive / gelöschte Spieler aus der Auswahl entfernen
+  const act = new Set(activePlayers().map(p => p.id));
+  f.a = f.a.map(x => act.has(x) ? x : null); f.b = f.b.map(x => act.has(x) ? x : null);
+  const taken = [...f.a, ...f.b].filter(Boolean);
+  const err = validateGame(f.a, f.b, f.sa, f.sb);
+  let pred = '';
+  if (taken.length === 4 && new Set(taken).size === 4) {
+    const P = state.calc.P;
+    const ra = (P[f.a[0]].elo + P[f.a[1]].elo) / 2, rb = (P[f.b[0]].elo + P[f.b[1]].elo) / 2;
+    const ea = expected(ra, rb);
+    pred = `<div class="predict">Ø Elo <b class="dotA">${r0(ra)}</b> vs <b class="dotB">${r0(rb)}</b> · Siegchance
+      <b class="dotA">${r0(ea * 100)} %</b> : <b class="dotB">${r0((1 - ea) * 100)} %</b>
+      <div class="probbar"><div style="width:${ea * 100}%"></div><div style="width:${(1 - ea) * 100}%"></div></div></div>`;
+  }
+  const noPlayers = activePlayers().length < 4;
+  $('gameform').innerHTML = `
+    ${noPlayers ? `<p class="err">Es gibt noch keine 4 aktiven Spieler. <a href="#" data-act="tab" data-tab="players">Spieler anlegen →</a></p>` : ''}
+    <div class="teams">
+      <div class="team ta"><h3>● Team Blau</h3>${playerSelect('a0', f.a[0], taken)}${playerSelect('a1', f.a[1], taken)}
+        <div class="small muted">Tore</div>${scorePick('a', f.sa)}</div>
+      <div class="vs"><div class="bigscore"><span class="sa">${f.sa ?? '–'}</span> : <span class="sb">${f.sb ?? '–'}</span></div>
+        <button class="btn sm" data-act="swap" title="Teams tauschen">⇄ tauschen</button></div>
+      <div class="team tb"><h3>● Team Rot</h3>${playerSelect('b0', f.b[0], taken)}${playerSelect('b1', f.b[1], taken)}
+        <div class="small muted">Tore</div>${scorePick('b', f.sb)}</div>
+    </div>
+    ${pred}
+    <div class="formfoot">
+      <div class="row">
+        <button class="btn sm" data-act="balance" title="Die 4 gewählten Spieler so aufteilen, dass die Teams möglichst gleich stark sind">⚖ Faire Teams</button>
+        <button class="btn sm" data-act="shuffle">🎲 Zufällige Teams</button>
+        <button class="btn sm" data-act="clear">Leeren</button>
+      </div>
+      <div class="row">
+        <span class="hint">Tipp: Tore des Verlierers anklicken – der Sieger bekommt automatisch ${WIN_SCORE}.</span>
+        <button class="btn primary big" data-act="saveGame" ${err ? 'disabled' : ''}>Spiel speichern</button>
+      </div>
+    </div>
+    <div class="err">${taken.length === 4 && err && !err.startsWith('Bitte das') ? esc(err) : ''}</div>`;
+}
+
+/* ---------- Spiele-Liste ---------- */
+function deltaTag(x) { const v = r0(x); return `<span class="delta ${v >= 0 ? 'p' : 'n'}">${sign(v)}</span>`; }
+function gameList(games, withActions = true) {
+  if (!games.length) return '<p class="muted">Noch keine Spiele eingetragen.</p>';
+  const info = state.calc.info;
+  return games.map(g => {
+    const aWon = g.sa > g.sb, d = info[g.id] ? info[g.id].dA : 0;
+    return `<div class="game">
+      <div class="gdate">${fmtDate(g.date)}</div>
+      <div class="gteam l ${aWon ? 'win' : ''}">${deltaTag(d)} <span class="dotA">●</span> ${teamNames(g.a)}</div>
+      <div class="gscore"><span class="${aWon ? 'w' : ''}">${g.sa}</span>:<span class="${!aWon ? 'w' : ''}">${g.sb}</span></div>
+      <div class="gteam r ${!aWon ? 'win' : ''}">${teamNames(g.b)} <span class="dotB">●</span> ${deltaTag(-d)}</div>
+      ${withActions ? `<div class="gact"><button class="btn sm" data-act="edit" data-id="${g.id}" title="Bearbeiten">✎</button>
+        <button class="btn sm danger" data-act="delGame" data-id="${g.id}" title="Löschen">🗑</button></div>` : '<div></div>'}
+    </div>`;
+  }).join('');
+}
+
+/* ---------- Rangliste ---------- */
+function formDots(form) { return '<span class="form">' + form.slice(-5).map(w => `<span class="${w ? 'W' : 'L'}">${w ? 'S' : 'N'}</span>`).join('') + '</span>'; }
+function streakTxt(s) { return s > 0 ? `<span class="pos">${s} S</span>` : s < 0 ? `<span class="neg">${-s} N</span>` : '–'; }
+function renderLeaderboard() {
+  const P = state.calc.P;
+  const cols = [
+    ['elo', 'Elo'], ['trend', 'Trend (10)'], ['g', 'Spiele'], ['w', 'Siege'], ['l', 'Niederl.'], ['wr', 'Winrate'],
+    ['gd', 'Tore'], ['gdAvg', 'Ø Tordiff.'], ['streak', 'Serie'], ['peak', 'Peak'],
+  ];
+  const { key, dir } = state.sort;
+  const val = (s, k) => k === 'gd' ? s.gf - s.ga : s[k];
+  const ranked = Object.values(P).filter(s => s.active && s.g > 0).sort((x, y) => y.elo - x.elo);
+  const rankOf = {}; ranked.forEach((s, i) => rankOf[s.id] = i + 1);
+  const rows = [...ranked].sort((x, y) => dir * (val(x, key) - val(y, key)) || (y.elo - x.elo));
+  const medal = r => r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : r;
+  const head = `<tr><th class="nos">#</th><th class="l nos">Spieler</th>${cols.map(([k, l]) => `<th data-act="sort" data-k="${k}">${l}${k === key ? (dir < 0 ? ' ▾' : ' ▴') : ''}</th>`).join('')}<th class="nos">Form</th></tr>`;
+  const body = rows.map(s => `<tr class="click" data-act="pick" data-id="${s.id}">
+      <td class="rank"><span class="medal">${medal(rankOf[s.id])}</span></td><td class="l pname">${esc(s.name)}</td>
+      <td><b>${r0(s.elo)}</b></td><td class="${s.trend >= 0 ? 'pos' : 'neg'}">${sign(r0(s.trend))}</td>
+      <td>${s.g}</td><td>${s.w}</td><td>${s.l}</td><td><b>${pct(s.w, s.g)}</b></td>
+      <td>${s.gf}:${s.ga}</td><td class="${s.gdAvg >= 0 ? 'pos' : 'neg'}">${sign(s.gdAvg.toFixed(1))}</td>
+      <td>${streakTxt(s.streak)}</td><td>${r0(s.peak)}</td><td>${formDots(s.form)}</td></tr>`).join('');
+  const none = Object.values(P).filter(s => s.active && s.g === 0);
+  $('leaderboard').innerHTML = ranked.length
+    ? `<div class="tablewrap"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>` +
+      (none.length ? `<p class="small muted">Noch ohne Spiel: ${none.map(s => esc(s.name)).join(', ')}</p>` : '')
+    : '<p class="muted">Noch keine Spiele – trag das erste Spiel ein!</p>';
+}
+
+/* ---------- Spieler-Details ---------- */
+function eloChart(hist) {
+  if (!hist.length) return '<p class="muted">Noch keine Spiele.</p>';
+  const pts = [START_ELO, ...hist.map(h => h.elo)];
+  const W = 900, H = 230, L = 42, R = 10, T = 12, B = 22;
+  let min = Math.min(...pts), max = Math.max(...pts);
+  if (max - min < 30) { const m = (max + min) / 2; min = m - 15; max = m + 15; }
+  min -= 5; max += 5;
+  const x = i => L + i * (W - L - R) / Math.max(1, pts.length - 1);
+  const y = v => T + (H - T - B) * (1 - (v - min) / (max - min));
+  const path = pts.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1)).join('');
+  const area = path + `L${x(pts.length - 1).toFixed(1)},${H - B}L${x(0)},${H - B}Z`;
+  const grid = [min + 5, (min + max) / 2, max - 5].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="cg"/>
+     <text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" class="ct">${r0(v)}</text>`).join('');
+  const base = START_ELO > min && START_ELO < max ? `<line x1="${L}" x2="${W - R}" y1="${y(START_ELO)}" y2="${y(START_ELO)}" class="cb" stroke-dasharray="4 4"/>` : '';
+  const dots = pts.length <= 80 ? hist.map((h, i) => `<circle cx="${x(i + 1)}" cy="${y(h.elo)}" r="3" class="${h.won ? 'cw' : 'cx'}"><title>${fmtDate(h.t)}: ${r0(h.elo)}</title></circle>`).join('') : '';
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">${grid}${base}
+    <path d="${area}" class="ca" opacity=".12"/><path d="${path}" fill="none" class="cl" stroke-width="2"/>${dots}
+    <text x="${L}" y="${H - 5}" font-size="11" class="ct">Start</text><text x="${W - R}" y="${H - 5}" font-size="11" class="ct" text-anchor="end">heute (${hist.length} Spiele)</text></svg>`;
+}
+function bestOf(map, minG, cmp, exclude) {
+  const base = Object.entries(map).filter(([id]) => state.calc.P[id] && (!exclude || state.calc.P[id].name !== exclude.name));
+  let list = base.filter(([, v]) => v.g >= minG);
+  if (!list.length) list = base;
+  if (!list.length) return null;
+  list.sort(cmp);
+  const [id, v] = list[0];
+  return { name: state.calc.P[id].name, ...v };
+}
+function kpi(k, v, s = '') { return `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`; }
+function renderPlayerDetail() {
+  const P = state.calc.P;
+  const list = allPlayersSorted();
+  if (!list.length) { $('playerdetail').innerHTML = '<h2>Spieler-Details</h2><p class="muted">Noch keine Spieler.</p>'; return; }
+  if (!state.selected || !P[state.selected]) {
+    const top = Object.values(P).filter(s => s.g).sort((a, b) => b.elo - a.elo)[0];
+    state.selected = top ? top.id : list[0].id;
+  }
+  const s = P[state.selected];
+  const sel = `<select data-chg="selPlayer">${list.map(p => `<option value="${p.id}" ${p.id === s.id ? 'selected' : ''}>${esc(p.name)}${p.active === false ? ' (inaktiv)' : ''}</option>`).join('')}</select>`;
+  const byWr = ([, a], [, b]) => (b.w / b.g - a.w / a.g) || (b.g - a.g);
+  const byWrAsc = ([, a], [, b]) => (a.w / a.g - b.w / b.g) || (b.g - a.g);
+  const byG = ([, a], [, b]) => (b.g - a.g) || (b.w - a.w);
+  const bp = bestOf(s.mates, 3, byWr), wp = bestOf(s.mates, 3, byWrAsc, bp), fp = bestOf(s.mates, 1, byG);
+  const fav = bestOf(s.opps, 3, byWr), nem = bestOf(s.opps, 3, byWrAsc, fav);
+  const rel = x => x ? `${esc(x.name)}` : '–';
+  const relS = x => x ? `${x.w}-${x.g - x.w} (${pct(x.w, x.g)})` : '';
+  const rankList = Object.values(P).filter(x => x.active && x.g).sort((a, b) => b.elo - a.elo);
+  const rank = rankList.findIndex(x => x.id === s.id) + 1;
+  const tbl = (map, title, withGoals) => {
+    const rows = Object.entries(map).filter(([id]) => P[id]).sort(byG);
+    if (!rows.length) return '';
+    return `<h3>${title}</h3><div class="tablewrap"><table><thead><tr><th class="l nos">Spieler</th><th class="nos">Spiele</th><th class="nos">S-N</th><th class="nos">Winrate</th>${withGoals ? '<th class="nos">Tore</th>' : ''}</tr></thead><tbody>
+      ${rows.map(([id, v]) => `<tr class="click" data-act="pick" data-id="${id}"><td class="l">${esc(P[id].name)}</td><td>${v.g}</td><td>${v.w}-${v.g - v.w}</td><td>${pct(v.w, v.g)}</td>${withGoals ? `<td>${v.gf}:${v.ga}</td>` : ''}</tr>`).join('')}
+      </tbody></table></div>`;
+  };
+  $('playerdetail').innerHTML = `
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Spieler-Details</h2>${sel}</div>
+    ${s.g ? `
+    <div class="kpis">
+      ${kpi('Elo', r0(s.elo), rank ? `Platz ${rank} von ${rankList.length}` : '')}
+      ${kpi('Peak / Tiefstwert', `${r0(s.peak)} <span class="small muted">/ ${r0(s.low)}</span>`)}
+      ${kpi('Spiele', s.g, `${s.w} Siege · ${s.l} Niederlagen`)}
+      ${kpi('Winrate', pct(s.w, s.g), 'Form: ' + formDots(s.form))}
+      ${kpi('Tore', `${s.gf}:${s.ga}`, `Ø ${(s.gf / s.g).toFixed(1)} : ${(s.ga / s.g).toFixed(1)} pro Spiel`)}
+      ${kpi('Ø Tordifferenz', `<span class="${s.gdAvg >= 0 ? 'pos' : 'neg'}">${sign(s.gdAvg.toFixed(2))}</span>`)}
+      ${kpi('Aktuelle Serie', streakTxt(s.streak), `Längste: ${s.bestW} Siege / ${-s.worstL} Niederl.`)}
+      ${kpi('Knappe Spiele (10:9)', s.closeG ? `${s.closeW}-${s.closeG - s.closeW}` : '–', s.closeG ? pct(s.closeW, s.closeG) + ' gewonnen' : '')}
+      ${kpi('Zu-Null', `${s.shutW} / ${s.shutL}`, '10:0 gewonnen / 0:10 verloren')}
+      ${kpi('Bester Partner', rel(bp), relS(bp))}
+      ${kpi('Häufigster Partner', rel(fp), fp ? fp.g + ' Spiele zusammen' : '')}
+      ${kpi('Schwächstes Duo', rel(wp), relS(wp))}
+      ${kpi('Lieblingsgegner', rel(fav), fav ? relS(fav) : '')}
+      ${kpi('Angstgegner', rel(nem), nem ? relS(nem) : '')}
+      ${kpi('Zuletzt gespielt', s.last ? fmtDate(s.last) : '–')}
+    </div>
+    <h3>Elo-Verlauf</h3>${eloChart(s.hist)}
+    <div class="grid2"><div>${tbl(s.mates, 'Mit Partner', true)}</div><div>${tbl(s.opps, 'Gegen Gegner', false)}</div></div>
+    <p class="hint">Bester/Schwächster Partner, Lieblings- und Angstgegner werden ab 3 gemeinsamen Spielen berechnet (sonst aus allen vorhandenen).</p>`
+    : '<p class="muted">Dieser Spieler hat noch keine Spiele.</p>'}`;
+}
+
+/* ---------- Liga-Statistik ---------- */
+function renderGlobal() {
+  const games = state.data.games, { P, info, duos } = state.calc;
+  if (!games.length) { $('globalstats').innerHTML = '<p class="muted">Noch keine Spiele.</p>'; return; }
+  const goals = games.reduce((t, g) => t + g.sa + g.sb, 0);
+  const loserGoals = games.map(g => Math.min(g.sa, g.sb));
+  const freq = {}; loserGoals.forEach(x => freq[x] = (freq[x] || 0) + 1);
+  const common = Object.entries(freq).sort((a, b) => b[1] - a[1])[0];
+  const close = loserGoals.filter(x => x === WIN_SCORE - 1).length, shut = loserGoals.filter(x => x === 0).length;
+  let upset = null;
+  for (const g of games) {
+    const i = info[g.id]; if (!i) continue;
+    const pWin = g.sa > g.sb ? i.ea : 1 - i.ea;
+    if (!upset || pWin < upset.p) upset = { g, p: pWin };
+  }
+  const blueW = games.filter(g => g.sa > g.sb).length;
+  const days = {}; games.forEach(g => { const k = g.date.slice(0, 10); days[k] = (days[k] || 0) + 1; });
+  const busiest = Object.entries(days).sort((a, b) => b[1] - a[1])[0];
+  const activeIds = new Set(Object.values(P).filter(s => s.g).map(s => s.id));
+  let upTxt = '–';
+  if (upset) {
+    const g = upset.g, aW = g.sa > g.sb, w = aW ? g.a : g.b, l = aW ? g.b : g.a;
+    upTxt = `${teamNames(w)}`; upset.sub = `schlugen ${teamNames(l)} ${Math.max(g.sa, g.sb)}:${Math.min(g.sa, g.sb)} mit nur ${r0(upset.p * 100)} % Siegchance`;
+  }
+  let dl = Object.values(duos).filter(d => d.ids.every(id => P[id]));
+  const minG = dl.some(d => d.g >= 3) ? 3 : 1;
+  dl = dl.filter(d => d.g >= minG).sort((a, b) => (b.w / b.g - a.w / a.g) || (b.g - a.g)).slice(0, 10);
+  $('globalstats').innerHTML = `
+    <div class="kpis">
+      ${kpi('Spiele gesamt', games.length, `${activeIds.size} Spieler aktiv beteiligt`)}
+      ${kpi('Tore gesamt', goals, `Ø ${(goals / games.length).toFixed(1)} pro Spiel`)}
+      ${kpi('Häufigstes Ergebnis', `10:${common[0]}`, `${common[1]}× gespielt`)}
+      ${kpi('Ø Tore Verlierer', (loserGoals.reduce((a, b) => a + b, 0) / games.length).toFixed(1))}
+      ${kpi('Krimis (10:9)', close, pct(close, games.length) + ' aller Spiele')}
+      ${kpi('Zu-Null (10:0)', shut)}
+      ${kpi('Seite Blau / Rot', `${blueW} : ${games.length - blueW}`, 'Siege nach Eingabeseite')}
+      ${kpi('Meiste Spiele an einem Tag', busiest[1], new Date(busiest[0]).toLocaleDateString('de-AT'))}
+      ${kpi('Größte Überraschung', upTxt, upset ? upset.sub : '')}
+    </div>
+    <h3>Beste Duos ${minG > 1 ? `(ab ${minG} Spielen)` : ''}</h3>
+    <div class="tablewrap"><table><thead><tr><th class="l nos">Duo</th><th class="nos">Spiele</th><th class="nos">S-N</th><th class="nos">Winrate</th><th class="nos">Tore</th></tr></thead><tbody>
+    ${dl.map(d => `<tr><td class="l">${teamNames(d.ids)}</td><td>${d.g}</td><td>${d.w}-${d.g - d.w}</td><td><b>${pct(d.w, d.g)}</b></td><td>${d.gf}:${d.ga}</td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+/* ---------- Archiv ---------- */
+function renderArchive() {
+  const sel = $('archFilter');
+  if (state.archFilter && !state.data.players.some(p => p.id === state.archFilter)) state.archFilter = '';
+  sel.innerHTML = '<option value="">Alle Spieler</option>' + allPlayersSorted().map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  sel.value = state.archFilter;
+  let games = sortedGames(state.data).reverse();
+  if (state.archFilter) games = games.filter(g => g.a.includes(state.archFilter) || g.b.includes(state.archFilter));
+  $('archCount').textContent = games.length + ' Spiele';
+  $('archive').innerHTML = gameList(games);
+}
+
+/* ---------- Spieler ---------- */
+function renderPlayers() {
+  const P = state.calc.P;
+  const list = allPlayersSorted();
+  $('playerlist').innerHTML = list.length ? list.map(p => {
+    const s = P[p.id], inactive = p.active === false;
+    return `<div class="prow">
+      <span class="pname" style="${inactive ? 'opacity:.5' : ''}">${esc(p.name)}</span>
+      ${inactive ? '<span class="tag">inaktiv</span>' : ''}
+      <span class="small muted">${s.g} Spiele · Elo ${r0(s.elo)}</span>
+      <button class="btn sm" data-act="rename" data-id="${p.id}">Umbenennen</button>
+      <button class="btn sm" data-act="toggleActive" data-id="${p.id}">${inactive ? 'Aktivieren' : 'Deaktivieren'}</button>
+      ${s.g === 0 ? `<button class="btn sm danger" data-act="delPlayer" data-id="${p.id}">Löschen</button>` : ''}
+    </div>`;
+  }).join('') : '<p class="muted">Noch keine Spieler angelegt.</p>';
+  const d = state.data;
+  $('datainfo').innerHTML = `${d.players.length} Spieler · ${d.games.length} Spiele · Version ${d.rev}${d.updated ? ' · zuletzt geändert ' + fmtDate(d.updated) : ''}` +
+    (Store.mode === 'fs' ? `<br>Datei: <code>${esc(Store.dir.name)}\\${FILE_NAME}</code> – tägliche Sicherungen im Unterordner <code>${BACKUP_DIR}</code>.` : '<br>Testmodus: Daten liegen nur in diesem Browser.');
+}
+
+/* ================= Modal: Spiel bearbeiten ================= */
+function openEdit(id) {
+  const g = state.data.games.find(x => x.id === id);
+  if (!g) return toast('Spiel nicht gefunden', true);
+  const list = allPlayersSorted();
+  const sel = (n, v) => `<select id="e_${n}">${list.map(p => `<option value="${p.id}" ${p.id === v ? 'selected' : ''}>${esc(p.name)}${p.active === false ? ' (inaktiv)' : ''}</option>`).join('')}</select>`;
+  $('modalbox').innerHTML = `
+    <h2>Spiel bearbeiten</h2>
+    <div class="mgrid">
+      <div><div class="small dotA"><b>● Team Blau</b></div>${sel('a0', g.a[0])}${sel('a1', g.a[1])}</div>
+      <div><div class="small muted" style="text-align:center">Ergebnis</div><input type="number" id="e_sa" min="0" max="${WIN_SCORE}" value="${g.sa}"><div style="text-align:center">:</div><input type="number" id="e_sb" min="0" max="${WIN_SCORE}" value="${g.sb}"></div>
+      <div><div class="small dotB"><b>● Team Rot</b></div>${sel('b0', g.b[0])}${sel('b1', g.b[1])}</div>
+    </div>
+    <div class="row" style="margin-top:12px"><label class="small muted">Datum/Uhrzeit</label><input type="datetime-local" id="e_date" value="${toLocalInput(g.date)}"></div>
+    <div class="err" id="e_err"></div>
+    <div class="row" style="justify-content:space-between;margin-top:8px">
+      <button class="btn danger" data-act="delGame" data-id="${g.id}">Spiel löschen</button>
+      <div class="row"><button class="btn" data-act="closeModal">Abbrechen</button><button class="btn primary" data-act="saveEdit" data-id="${g.id}">Speichern</button></div>
+    </div>
+    <p class="hint">Elo-Werte aller Spieler werden nach jeder Änderung aus der kompletten Historie neu berechnet.</p>`;
+  $('modal').classList.remove('hidden');
+}
+function closeModal() { $('modal').classList.add('hidden'); }
+
+/* ================= Aktionen ================= */
+const actions = {
+  tab(b, e) { e.preventDefault(); state.tab = b.dataset.tab; render(); window.scrollTo(0, 0); },
+  refresh() { refresh(true).then(() => toast('Aktualisiert')); },
+  score(b) {
+    const side = b.dataset.side, other = side === 'a' ? 'b' : 'a', v = +b.dataset.v, f = state.form;
+    f['s' + side] = v;
+    if (v < WIN_SCORE) f['s' + other] = WIN_SCORE;
+    else if (f['s' + other] === WIN_SCORE) f['s' + other] = null;
+    renderForm();
+  },
+  swap() { const f = state.form; [f.a, f.b] = [f.b, f.a]; [f.sa, f.sb] = [f.sb, f.sa]; renderForm(); },
+  clear() { state.form = { a: [null, null], b: [null, null], sa: null, sb: null }; renderForm(); },
+  shuffle() {
+    const f = state.form, ids = [...f.a, ...f.b].filter(Boolean);
+    if (ids.length !== 4) return toast('Zuerst 4 Spieler auswählen');
+    for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+    f.a = ids.slice(0, 2); f.b = ids.slice(2); renderForm();
+  },
+  balance() {
+    const f = state.form, ids = [...f.a, ...f.b].filter(Boolean), P = state.calc.P;
+    if (ids.length !== 4) return toast('Zuerst 4 Spieler auswählen');
+    const [p, q, r, s] = ids;
+    const splits = [[[p, q], [r, s]], [[p, r], [q, s]], [[p, s], [q, r]]];
+    const diff = ([x, y]) => Math.abs(P[x[0]].elo + P[x[1]].elo - P[y[0]].elo - P[y[1]].elo);
+    splits.sort((x, y) => diff(x) - diff(y));
+    [f.a, f.b] = splits[0]; renderForm();
+  },
+  async saveGame() {
+    const f = state.form, err = validateGame(f.a, f.b, f.sa, f.sb);
+    if (err) return toast(err, true);
+    const now = new Date().toISOString();
+    const game = { id: uid(), date: now, created: now, a: [...f.a], b: [...f.b], sa: f.sa, sb: f.sb };
+    const ok = await mutate(d => {
+      const ids = new Set(d.players.map(p => p.id));
+      if (![...game.a, ...game.b].every(id => ids.has(id))) throw userErr('Ein Spieler existiert nicht mehr – bitte neu auswählen.');
+      d.games.push(game);
+    }, 'Spiel gespeichert ✔');
+    if (ok) { state.form.sa = null; state.form.sb = null; renderForm(); }
+  },
+  edit(b) { openEdit(b.dataset.id); },
+  async saveEdit(b) {
+    const id = b.dataset.id, v = n => $('e_' + n).value;
+    const a = [v('a0'), v('a1')], bb = [v('b0'), v('b1')];
+    const sa = parseInt(v('sa'), 10), sb = parseInt(v('sb'), 10);
+    const err = validateGame(a, bb, isNaN(sa) ? null : sa, isNaN(sb) ? null : sb);
+    if (err) { $('e_err').textContent = err; return; }
+    const dt = v('date') ? new Date(v('date')) : null;
+    if (!dt || isNaN(dt)) { $('e_err').textContent = 'Ungültiges Datum.'; return; }
+    const ok = await mutate(d => {
+      const g = d.games.find(x => x.id === id);
+      if (!g) throw userErr('Das Spiel wurde inzwischen von jemand anderem gelöscht.');
+      Object.assign(g, { a, b: bb, sa, sb, date: dt.toISOString(), modified: new Date().toISOString() });
+    }, 'Spiel geändert ✔');
+    if (ok) closeModal();
+  },
+  async delGame(b) {
+    const id = b.dataset.id, g = state.data.games.find(x => x.id === id);
+    if (!g) return;
+    if (!confirm(`Spiel vom ${fmtDate(g.date)} wirklich löschen?\n\n${g.a.map(nameOf).join(' & ')}  ${g.sa}:${g.sb}  ${g.b.map(nameOf).join(' & ')}`)) return;
+    const ok = await mutate(d => { d.games = d.games.filter(x => x.id !== id); }, 'Spiel gelöscht');
+    if (ok) closeModal();
+  },
+  closeModal,
+  sort(b) {
+    const k = b.dataset.k;
+    state.sort = state.sort.key === k ? { key: k, dir: -state.sort.dir } : { key: k, dir: -1 };
+    renderLeaderboard();
+  },
+  pick(b) { state.selected = b.dataset.id; state.tab = 'stats'; render(); $('playerdetail').scrollIntoView({ behavior: 'smooth' }); },
+  async addPlayer() {
+    const inp = $('newPlayer'), name = inp.value.trim().replace(/\s+/g, ' ');
+    if (!name) return toast('Bitte einen Namen eingeben', true);
+    const ok = await mutate(d => {
+      if (d.players.some(p => p.name.toLowerCase() === name.toLowerCase())) throw userErr(`„${name}“ gibt es schon.`);
+      d.players.push({ id: uid(), name, active: true, created: new Date().toISOString() });
+    }, `${name} angelegt ✔`);
+    if (ok) { inp.value = ''; inp.focus(); }
+  },
+  async rename(b) {
+    const id = b.dataset.id, old = nameOf(id);
+    const name = (prompt('Neuer Name:', old) || '').trim().replace(/\s+/g, ' ');
+    if (!name || name === old) return;
+    await mutate(d => {
+      if (d.players.some(p => p.id !== id && p.name.toLowerCase() === name.toLowerCase())) throw userErr(`„${name}“ gibt es schon.`);
+      const p = d.players.find(p => p.id === id); if (!p) throw userErr('Spieler nicht gefunden.');
+      p.name = name;
+    }, 'Umbenannt ✔');
+  },
+  async toggleActive(b) {
+    const id = b.dataset.id;
+    await mutate(d => { const p = d.players.find(p => p.id === id); if (p) p.active = p.active === false; }, 'Gespeichert ✔');
+  },
+  async delPlayer(b) {
+    const id = b.dataset.id;
+    if (!confirm(`Spieler „${nameOf(id)}“ löschen?`)) return;
+    await mutate(d => {
+      if (d.games.some(g => g.a.includes(id) || g.b.includes(id))) throw userErr('Spieler hat inzwischen Spiele – bitte deaktivieren statt löschen.');
+      d.players = d.players.filter(p => p.id !== id);
+    }, 'Spieler gelöscht');
+  },
+  export() {
+    const blob = new Blob([JSON.stringify(state.data, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `kicker-export-${today()}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  },
+  import() { $('importFile').click(); },
+  switch() {
+    if (!confirm('Verbindung trennen und Datenordner neu wählen?')) return;
+    localStorage.removeItem(MODE_KEY); Store.mode = null; state.data = null; showSetup();
+  },
+  // Setup
+  async pickDir() {
+    try {
+      const h = await window.showDirectoryPicker({ id: 'kicker-liga', mode: 'readwrite' });
+      await idbSet('dir', h).catch(() => {});
+      await connectFs(h, true);
+    } catch (e) { if (e.name !== 'AbortError') toast('Ordner konnte nicht geöffnet werden: ' + e.message, true); }
+  },
+  async reconnect() {
+    try {
+      const h = await idbGet('dir');
+      if (h && await h.requestPermission({ mode: 'readwrite' }) === 'granted') await connectFs(h, false);
+      else toast('Zugriff wurde nicht erlaubt', true);
+    } catch (e) { toast('Verbinden fehlgeschlagen: ' + e.message, true); }
+  },
+  theme() {
+    const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem('kicker-liga-theme', t); } catch (e) { }
+    updateThemeBtn();
+  },
+  async localMode() { localStorage.setItem(MODE_KEY, 'local'); await connectLocal(); },
+};
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  const fn = actions[b.dataset.act];
+  if (fn) fn(b, e);
+});
+document.addEventListener('change', e => {
+  const el = e.target, k = el.dataset.chg;
+  if (k === 'slot') { const s = el.dataset.slot; state.form[s[0]][+s[1]] = el.value || null; renderForm(); }
+  if (k === 'selPlayer') { state.selected = el.value; renderPlayerDetail(); }
+  if (k === 'archFilter') { state.archFilter = el.value; renderArchive(); }
+});
+$('newPlayer').addEventListener('keydown', e => { if (e.key === 'Enter') actions.addPlayer(); });
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+$('importFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  try {
+    const imp = normalize(JSON.parse(await file.text()));
+    if (!confirm(`Import enthält ${imp.players.length} Spieler und ${imp.games.length} Spiele.\nDie aktuellen Daten werden ERSETZT (eine Sicherung wird angelegt). Fortfahren?`)) return;
+    await mutate(d => { d.players = imp.players; d.games = imp.games; }, 'Import erfolgreich ✔');
+  } catch (err) { toast('Import fehlgeschlagen: ' + err.message, true); }
+});
+
+/* ================= Start / Verbindung ================= */
+function showApp() {
+  $('setup').classList.add('hidden'); $('nav').classList.remove('hidden');
+  render();
+}
+async function showSetup() {
+  for (const t of ['home', 'stats', 'archive', 'players']) $('tab-' + t).classList.add('hidden');
+  $('nav').classList.add('hidden'); renderStatus();
+  const fsOK = 'showDirectoryPicker' in window;
+  let saved = null;
+  if (fsOK) try { saved = await idbGet('dir'); } catch (e) { }
+  $('setup').classList.remove('hidden');
+  $('setup').innerHTML = `
+    <h2>Willkommen bei WuzlkingZ</h2>
+    ${fsOK ? `
+      <p>Die Spieldaten werden in der Datei <code>${FILE_NAME}</code> in einem Ordner auf dem Netzlaufwerk gespeichert – alle, die diese Seite öffnen, sehen und bearbeiten dieselben Daten.</p>
+      ${saved ? `<p><button class="btn primary big" data-act="reconnect">Mit Ordner „${esc(saved.name)}“ verbinden</button></p>
+                 <p class="small muted">Der Browser fragt aus Sicherheitsgründen bei jedem Öffnen einmal nach – einfach „Bei Besuch zulassen“ / „Änderungen speichern“ bestätigen.</p>` : ''}
+      <ol>
+        <li>Auf <b>„Datenordner wählen“</b> klicken.</li>
+        <li>Den Ordner auf dem Netzlaufwerk auswählen, in dem auch diese HTML-Datei liegt.</li>
+        <li>Die Nachfrage des Browsers („Dateien bearbeiten erlauben?“) bestätigen.</li>
+      </ol>
+      <p><button class="btn ${saved ? '' : 'primary big'}" data-act="pickDir">${saved ? 'Anderen Ordner wählen' : 'Datenordner wählen'}</button></p>`
+    : `<p class="err">Dieser Browser kann keine Dateien auf dem Netzlaufwerk speichern. Bitte die Datei in <b>Microsoft Edge</b> oder <b>Google Chrome</b> öffnen.</p>`}
+    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+    <p class="small muted">Nur zum Ausprobieren: Im Testmodus werden die Daten nur lokal in diesem Browser gespeichert (nicht mit Kollegen geteilt). Sie können später über „Spieler → Daten exportieren/importieren“ übernommen werden.</p>
+    <button class="btn sm" data-act="localMode">Lokalen Testmodus starten</button>`;
+}
+async function connectFs(h, fresh) {
+  Store.mode = 'fs'; Store.dir = h;
+  if (fresh && !(await Store.exists())) {
+    if (!confirm(`Im Ordner „${h.name}“ gibt es noch keine ${FILE_NAME}.\n\nNeue Liga in diesem Ordner anlegen?`)) { Store.mode = null; return; }
+    await Store.write(emptyData());
+  }
+  try {
+    const { data } = await Store.read();
+    state.data = data; state.lastSync = new Date(); showApp();
+  } catch (e) {
+    Store.mode = null; toast('Datei konnte nicht gelesen werden: ' + e.message, true); showSetup();
+  }
+}
+async function connectLocal() {
+  Store.mode = 'local'; Store.dir = null;
+  const { data } = await Store.read();
+  state.data = data; state.lastSync = new Date(); showApp();
+}
+async function init() {
+  if (localStorage.getItem(MODE_KEY) === 'local') return connectLocal();
+  if ('showDirectoryPicker' in window) {
+    try {
+      const h = await idbGet('dir');
+      if (h && await h.queryPermission({ mode: 'readwrite' }) === 'granted') return connectFs(h, false);
+    } catch (e) { }
+  }
+  showSetup();
+}
+// Regelmäßig nach Änderungen von Kollegen schauen
+setInterval(() => { if (!document.hidden && $('modal').classList.contains('hidden')) refresh(false); }, POLL_MS);
+window.addEventListener('focus', () => refresh(false));
+function updateThemeBtn() { const d = document.documentElement.dataset.theme === 'dark'; $('themeBtn').textContent = d ? '☀️' : '🌙'; $('themeBtn').title = d ? 'Hellen Modus aktivieren' : 'Dunklen Modus aktivieren'; }
+updateThemeBtn();
+init();
+</script>
+</body>
+</html>
