@@ -171,6 +171,7 @@ code{font-size:12.5px;background:var(--soft);padding:1px 5px;border-radius:5px;w
       <div class="row">
         <button class="btn sm" data-act="export">Exportieren</button>
         <button class="btn sm" data-act="import">Importieren …</button>
+        <button class="btn sm" data-act="loadDemo" id="demoBtn">🎲 Demo-Daten laden</button>
         <input type="file" id="importFile" accept=".json,application/json" class="hidden">
       </div>
       <p class="small muted">Der Import nimmt auch die <code>kicker-daten.json</code> der Desktop-Version – gleiche Daten, gleiches Format.</p>
@@ -655,6 +656,7 @@ function renderMore() {
       <button class="btn primary sm" data-act="connectCloud">Mit Cloud verbinden</button>
       ${state.mode === 'cloud' ? '<button class="btn sm" data-act="toLocal">Zurück zum Testmodus</button>' : ''}
     </div>`;
+  $('demoBtn').classList.toggle('hidden', state.mode !== 'local');
   const d = state.data;
   $('datainfo').textContent = `${d.players.length} Spieler · ${d.games.length} Spiele` + (d.updated ? ' · zuletzt geändert ' + fmtDate(d.updated) : '');
   const th = lsGet(KEY.theme, 'system') || 'system';
@@ -763,6 +765,17 @@ const actions = {
     if (navigator.share) { try { await navigator.share({ title: 'WuzlkingZ', text: 'Unsere Kicker-Liga:', url: link }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(link); toast('Link kopiert ✔'); } catch (e) { prompt('Link kopieren:', link); }
   },
+  async loadDemo() {
+    if (state.mode !== 'local') return toast('Demo-Daten gibt es nur im Testmodus', true);
+    if (state.data.games.length && !confirm('Demo-Daten laden?\nDie aktuellen Testdaten auf diesem Handy werden ERSETZT.')) return;
+    try {
+      const r = await fetch('demo-daten.json', { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = normalize(await r.json());
+      if (await mutate({ t: 'replaceAll', players: d.players, games: d.games }, `Demo geladen: ${d.players.length} Spieler, ${d.games.length} Spiele ✔`)) { state.tab = 'table'; render(); }
+    } catch (e) { toast('Demo-Daten nicht erreichbar (offline?): ' + e.message, true); }
+  },
+  async startDemo() { actions.startLocal(); await actions.loadDemo(); },
   startLocal() { lsSet(KEY.mode, 'local'); state.mode = 'local'; state.local = lsGet(KEY.local) || emptyData(); state.tab = 'game'; refreshView(); },
   setupCloud() { state.mode = 'local'; state.local = lsGet(KEY.local) || emptyData(); lsSet(KEY.mode, 'local'); state.tab = 'more'; refreshView(); setTimeout(() => $('storage').scrollIntoView({ behavior: 'smooth' }), 50); },
 };
@@ -840,6 +853,8 @@ async function init() {
     <p>Kicker-Spiele direkt am Tisch eintragen – 2 gegen 2, bis 10.</p>
     <button class="btn primary block" data-act="startLocal">🧪 Testmodus starten</button>
     <p class="small muted">Daten bleiben nur auf diesem Handy. Ideal zum Ausprobieren. Du kannst echte Daten aus der Desktop-Version importieren.</p>
+    <button class="btn block" style="margin-top:8px" data-act="startDemo">🎲 Testmodus mit Demo-Daten</button>
+    <p class="small muted">10 erfundene Spieler und gut 100 Spiele der letzten Wochen – zum Ansehen von Tabelle und Statistiken.</p>
     <button class="btn block" style="margin-top:8px" data-act="setupCloud">☁ Mit Cloud-Liga verbinden</button>
     <p class="small muted">Gemeinsame Liga für alle. Wenn du einen Einladungslink bekommen hast, öffne einfach diesen.</p>
     <p class="small muted">Tipp: Über das Browser-Menü „Zum Startbildschirm hinzufügen“ wird WuzlkingZ wie eine App gestartet.</p></div>`;
