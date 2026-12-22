@@ -665,12 +665,19 @@ function titleBadges(s) {
          (s.tL ? `<span class="tbadge">${st.loseIcon}${s.tL > 1 ? ' ' + s.tL : ''}</span>` : '');
 }
 function holders() {
-  const st = SET(), rs = state.calc.rounds;
-  const lw = [...rs].reverse().find(r => r.win), ll = [...rs].reverse().find(r => r.lose);
-  if (!lw && !ll) return '';
-  const h = (icon, title, r, id) => `<div class="holder"><div class="k">${icon} Amtierender ${esc(title)}</div>
-    <div class="v">${r ? esc(nameOf(id)) : '–'}</div><div class="k">${r ? 'seit ' + new Date(r.date).toLocaleDateString('de-AT') : 'noch nie vergeben'}</div></div>`;
-  return `<div class="holders">${h(st.winIcon, st.winTitle, lw, lw && lw.win)}${h(st.loseIcon, st.loseTitle, ll, ll && ll.lose)}</div>`;
+  const st = SET(), { P, rounds } = state.calc;
+  if (!rounds.some(r => r.win || r.lose)) return '';
+  const fmtD = iso => new Date(iso).toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit' });
+  const h = (icon, title, key, roundKey) => {
+    const max = Math.max(0, ...Object.values(P).filter(s => s.active).map(s => s[key]));
+    const leaders = Object.values(P).filter(s => s.active && max > 0 && s[key] === max);
+    const last = [...rounds].reverse().find(r => r[roundKey]);
+    return `<div class="holder"><div class="k">${icon} Amtierender ${esc(title)}</div>
+      <div class="v">${leaders.length ? leaders.map(s => esc(s.name)).join(' &amp; ') : '–'}</div>
+      <div class="k">${leaders.length ? max + '× ' + esc(title) + (leaders.length > 1 ? ' (Gleichstand)' : '') : 'noch nie vergeben'}</div>
+      ${last ? `<div class="k">zuletzt: ${esc(nameOf(last[roundKey]))} am ${fmtD(last.date)}</div>` : ''}</div>`;
+  };
+  return `<div class="holders">${h(st.winIcon, st.winTitle, 'tW', 'win')}${h(st.loseIcon, st.loseTitle, 'tL', 'lose')}</div>`;
 }
 function titleStats() {
   const st = SET(), { P, rounds } = state.calc;
