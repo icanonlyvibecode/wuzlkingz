@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16352a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dart-Turnier">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
+<title>Dart-Turnier</title>
+<script>(function(){try{var t=localStorage.getItem('wk-theme');if(t)try{t=JSON.parse(t)}catch(e){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;}catch(e){}})();</script>
+<style>
+:root{
+  --bg:#f3f5f2;--card:#fff;--ink:#1d2421;--muted:#5f6963;--line:#dfe5e0;--field:#fff;--field-line:#cfd6d1;--soft:#eef2ee;
+  --accent:#1f7a4d;--accent-soft:#e3f2ea;--red:#c0392b;--header:#16352a;color-scheme:light;
+}
+[data-theme=dark]{
+  --bg:#121614;--card:#1b211e;--ink:#e4ebe7;--muted:#93a199;--line:#2c3531;--field:#232a26;--field-line:#3a4540;--soft:#232a26;
+  --accent:#268454;--accent-soft:#1d3a2b;--red:#f06464;--header:#16352a;color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--header);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
+h1{font-size:20px;font-weight:800;margin:0;flex:1}
+header button{background:rgba(255,255,255,.16);border:0;border-radius:10px;padding:10px 14px;min-height:44px;font-size:14px;font-weight:600}
+main{max-width:640px;margin:0 auto;padding:12px}
+main.wide{max-width:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{margin:0 0 10px;font-size:17px}
+.muted{color:var(--muted);font-size:14px}
+.btn{border:1px solid var(--field-line);background:var(--field);border-radius:10px;padding:10px 14px;min-height:44px;font-weight:600}
+.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.block{width:100%;padding:15px;font-size:18px}
+button:disabled{opacity:.4;cursor:default}
+.warn{color:var(--red);font-size:14px;margin:8px 0 0}.warn:empty{display:none}
+form{display:flex;gap:8px}
+input[type=text]{flex:1;min-width:0;border:1px solid var(--field-line);background:var(--field);border-radius:10px;padding:10px 12px}
+ol.pl{list-style:none;margin:12px 0 0;padding:0}
+ol.pl li{display:flex;align-items:center;border-top:1px solid var(--line);min-height:46px}
+ol.pl .n{width:32px;color:var(--muted);font-variant-numeric:tabular-nums}
+.nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.ico{border:0;background:none;width:44px;height:44px;font-size:18px;color:var(--muted)}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-top:1px solid var(--line)}
+.opt:first-of-type{border-top:0}
+.opt select{border:1px solid var(--field-line);background:var(--field);border-radius:10px;padding:10px;min-height:44px}
+.opt input{width:26px;height:26px;accent-color:var(--accent)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:4px;margin:0 auto 12px;max-width:616px}
+.tabs button{border:0;background:none;border-radius:9px;min-height:44px;font-weight:600;color:var(--muted)}
+.tabs button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+[data-theme=dark] .tabs button[aria-pressed=true]{background:var(--field-line)}
+/* Spiel-Kachel */
+.m{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:8px}
+.m:disabled{opacity:1}
+.m.ready{border-color:var(--accent)}
+.m .top{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-bottom:2px}
+.m .live{color:var(--red);font-weight:700}
+.s{display:flex;gap:8px;align-items:center;min-height:28px}
+.s b{font-size:18px;font-variant-numeric:tabular-nums}
+.s.w .nm{font-weight:800}.s.w b{background:var(--accent-soft);border-radius:6px;padding:0 8px;margin-right:-8px}
+.s.l,.s.x .nm{color:var(--muted)}.s.x .nm{font-weight:400}
+.champ{text-align:center;background:var(--header);color:#fff;border:0}
+.champ .big{font-size:30px;font-weight:800;overflow-wrap:anywhere;line-height:1.2}
+.champ p{margin:4px 0 0}
+/* Turnierbaum */
+.scroll{overflow-x:auto;margin:0 -12px;padding:0 12px 12px}
+.tree{display:flex;width:max-content;margin:0 auto}
+.col{width:196px;display:flex;flex-direction:column}
+.col h3{font-size:14px;margin:0 24px 6px 0;text-align:center;color:var(--muted)}
+.cells{flex:1;display:flex;flex-direction:column}
+.cell{flex:1;display:flex;align-items:center;position:relative;padding:5px 24px 5px 0}
+.cell .m{margin:0;padding:5px 10px}
+.col:not(:last-child) .cell::after{content:"";position:absolute;right:12px;width:12px;border-right:2px solid var(--field-line)}
+.col:not(:last-child) .cell:nth-child(odd)::after{top:50%;bottom:0;border-top:2px solid var(--field-line)}
+.col:not(:last-child) .cell:nth-child(even)::after{bottom:50%;top:0;border-bottom:2px solid var(--field-line)}
+.col:not(:first-child) .cell::before{content:"";position:absolute;left:-12px;width:12px;top:calc(50% - 1px);border-top:2px solid var(--field-line)}
+.third{width:172px;margin:16px auto 0}
+.third h3{font-size:14px;margin:0 0 6px;text-align:center;color:var(--muted)}
+/* Eingabe */
+dialog{border:0;border-radius:18px;background:var(--card);color:var(--ink);width:min(440px,calc(100vw - 20px));padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.dh{text-align:center;margin-bottom:12px}
+.duel{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.side{background:var(--soft);border:2px solid transparent;border-radius:14px;padding:10px;text-align:center;min-width:0}
+.side.w{border-color:var(--accent);background:var(--accent-soft)}
+.side .num{font-size:64px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.side .plus{width:100%;min-height:64px;font-size:18px;margin-bottom:8px}
+.side .btn{width:100%}
+.side .wo{margin-top:8px;font-size:14px;padding:8px 4px}
+#res{text-align:center;min-height:24px;margin:12px 0;font-weight:700}
+</style>
+</head>
+<body>
+<header><h1>🎯 Dart-Turnier</h1><button id="new" hidden>Neues Turnier</button></header>
+<main id="app"></main>
+<dialog id="dlg" aria-label="Ergebnis eintragen"></dialog>
+<script>
+'use strict';
+const KEY = 'dart-turnier-v1';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const fresh = () => ({ names: [], cfg: { order: 'random', legs: 2, final: 3, third: true }, t: null });
+let S = fresh(), tab = 'list', open = null, msg = '', saveBad = false;
+try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && Array.isArray(o.names)) S = { ...fresh(), ...o }; } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); saveBad = false; } catch (e) { saveBad = true; } }
+
+/* ---------- Turnierlogik ----------
+   t = { p: [Namen], cfg, rounds: [[Spiel]], third: Spiel|null }, Spiel = { s:[legsA,legsB], wo: aufgebende Seite|null }
+   Nur Runde 1 speichert Paarungen (m.p); alle weiteren Teilnehmer ergeben sich aus den Ergebnissen. */
+const mk = p => ({ s: [0, 0], wo: null, ...(p && { p }) });
+function build(names, cfg) {
+  const p = names.slice();
+  if (cfg.order === 'random') for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+  // Setzbaum: 1 und 2 treffen erst im Finale aufeinander, Freilose gehen an die obersten Plätze
+  let seeds = [0, 1];
+  while (seeds.length < p.length) { const n = seeds.length * 2; seeds = seeds.flatMap(x => [x, n - 1 - x]); }
+  const slot = x => x < p.length ? x : null, rounds = [[]];
+  for (let i = 0; i < seeds.length; i += 2) rounds[0].push(mk([slot(seeds[i]), slot(seeds[i + 1])]));
+  while (rounds.at(-1).length > 1) rounds.push(Array.from({ length: rounds.at(-1).length / 2 }, () => mk()));
+  return { p, cfg: { ...cfg }, rounds, third: cfg.third && p.length >= 4 ? mk() : null };
+}
+// Spiel-Referenz: [Runde, Index] oder 'third'
+const at = r => r === 'third' ? S.t.third : S.t.rounds[r[0]][r[1]];
+const target = r => r !== 'third' && r[0] === S.t.rounds.length - 1 ? S.t.cfg.final : S.t.cfg.legs;
+const isBye = r => r !== 'third' && r[0] === 0 && at(r).p.includes(null);
+function players(r) {
+  if (r === 'third') { const sf = S.t.rounds.length - 2; return [loser([sf, 0]), loser([sf, 1])]; }
+  if (r[0] === 0) return at(r).p;
+  return [winner([r[0] - 1, r[1] * 2]), winner([r[0] - 1, r[1] * 2 + 1])];
+}
+function winSide(r) {
+  const m = at(r);
+  if (isBye(r)) return m.p[0] === null ? 1 : 0;
+  if (m.wo !== null) return 1 - m.wo;
+  const i = m.s.findIndex(x => x >= target(r));
+  return i < 0 ? null : i;
+}
+const winner = r => { const w = winSide(r); return w === null ? null : players(r)[w]; };
+const loser = r => { const w = winSide(r); return w === null ? null : players(r)[1 - w]; };
+const touched = m => m.wo !== null || m.s[0] + m.s[1] > 0;
+function dependents(r) { // alle Spiele, die vom Ausgang dieses Spiels abhängen
+  if (r === 'third') return [];
+  const out = [], last = S.t.rounds.length - 1;
+  if (S.t.third && r[0] <= last - 1) out.push('third');
+  for (let [a, b] = r; a < last;) { a++; b >>= 1; out.push([a, b]); }
+  return out;
+}
+function change(r, fn) {
+  const m = at(r), old = { s: m.s.slice(), wo: m.wo }, before = winSide(r);
+  fn(m);
+  if (before !== null && winSide(r) !== before) {
+    const hit = dependents(r).map(at).filter(touched);
+    if (hit.length && !confirm('Der Sieger ändert sich. ' + (hit.length === 1 ? 'Ein darauf aufbauendes Ergebnis wird' : hit.length + ' darauf aufbauende Ergebnisse werden') + ' gelöscht. Fortfahren?')) { Object.assign(m, old); return; }
+    hit.forEach(x => { x.s = [0, 0]; x.wo = null; });
+  }
+  save(); render(); drawDlg();
+}
+function refs() { // in Spielreihenfolge, Platz 3 vor dem Finale
+  const a = S.t.rounds.flatMap((x, i) => x.map((_, j) => [i, j]));
+  if (S.t.third) a.splice(-1, 0, 'third');
+  return a.filter(r => !isBye(r));
+}
+function rname(r) {
+  if (r === 'third') return 'Spiel um Platz 3';
+  const left = S.t.rounds.length - 1 - r[0];
+  return ['Finale', 'Halbfinale', 'Viertelfinale', 'Achtelfinale'][left] || (r[0] + 1) + '. Runde';
+}
+
+/* ---------- Anzeige ---------- */
+function tile(r, head) {
+  const m = at(r), p = players(r), w = winSide(r), bye = isBye(r), full = p[0] !== null && p[1] !== null;
+  const live = full && w === null && touched(m);
+  const side = i => {
+    const cls = p[i] === null ? 'x' : bye || w === null ? '' : w === i ? 'w' : 'l';
+    const nm = p[i] !== null ? esc(S.t.p[p[i]]) : bye ? 'Freilos' : 'noch offen';
+    const sc = bye || !full ? '' : m.wo === i ? 'Aufg.' : touched(m) ? m.s[i] : '';
+    return `<div class="s ${cls}"><span class="nm">${nm}</span>${sc === '' ? '' : `<b>${sc}</b>`}</div>`;
+  };
+  return `<button class="m${full && w === null ? ' ready' : ''}" data-r="${r}"${full && !bye ? '' : ' disabled'}>` +
+    (head ? `<div class="top"><span>${rname(r)}</span>${live ? '<span class="live">läuft</span>' : `<span>bis ${target(r)} ${target(r) === 1 ? 'Leg' : 'Legs'}</span>`}</div>` : '') + side(0) + side(1) + '</button>';
+}
+function podium() {
+  const f = [S.t.rounds.length - 1, 0], w = winner(f);
+  if (w === null) return '';
+  const n = i => esc(S.t.p[i]);
+  let third = '';
+  if (S.t.third) { const x = winner('third'); if (x !== null) third = n(x); }
+  else if (S.t.rounds.length > 1) third = [0, 1].map(i => [f[0] - 1, i]).filter(r => !isBye(r)).map(r => n(loser(r))).join(' und ');
+  return `<div class="card champ"><p>🏆 Turniersieger</p><div class="big">${n(w)}</div><p>2. Platz: ${n(loser(f))}</p>${third ? `<p>3. Platz: ${third}</p>` : ''}</div>`;
+}
+function listView() {
+  const all = refs(), done = all.filter(r => winSide(r) !== null);
+  const pend = all.filter(r => winSide(r) === null), ready = pend.filter(r => !players(r).includes(null));
+  ready.sort((a, b) => touched(at(b)) - touched(at(a)));
+  const wait = pend.filter(r => !ready.includes(r));
+  const sec = (t, a) => a.length ? `<h2>${t}</h2>${a.map(r => tile(r, true)).join('')}<br>` : '';
+  return podium() + `<p class="muted">${done.length} von ${all.length} Spielen beendet</p>` +
+    sec('Jetzt spielbar', ready) + sec('Danach', wait) + sec('Beendet', done.reverse());
+}
+function treeView() {
+  return podium() + `<div class="scroll"><div class="tree">` + S.t.rounds.map((x, i) =>
+    `<div class="col"><h3>${rname([i, 0])}</h3><div class="cells">${x.map((_, j) => `<div class="cell">${tile([i, j])}</div>`).join('')}</div></div>`).join('') + '</div></div>' +
+    (S.t.third ? `<div class="third"><h3>Spiel um Platz 3</h3>${tile('third')}</div>` : '');
+}
+function setupView() {
+  const n = S.names.length, c = S.cfg;
+  const size = n < 2 ? 0 : 2 ** Math.ceil(Math.log2(n)), byes = size - n;
+  const legs = v => [1, 2, 3, 4, 5, 6, 7].map(i => `<option value="${i}"${i === v ? ' selected' : ''}>${i} ${i === 1 ? 'Leg' : 'Legs'}</option>`).join('');
+  return `<section class="card"><h2>Spieler${n ? ` (${n})` : ''}</h2>
+    <form id="add"><input type="text" id="name" placeholder="Name" aria-label="Name des Spielers" autocomplete="off" autocapitalize="words" enterkeyhint="done"><button class="btn primary">Hinzufügen</button></form>
+    <p class="warn" role="alert">${esc(msg)}</p>
+    ${n ? `<ol class="pl">${S.names.map((x, i) => `<li><span class="n">${i + 1}</span><span class="nm">${esc(x)}</span>${c.order === 'seed' ? `<button class="ico" data-up="${i}" aria-label="${esc(x)} nach oben"${i ? '' : ' disabled'}>▲</button>` : ''}<button class="ico" data-del="${i}" aria-label="${esc(x)} entfernen">✕</button></li>`).join('')}</ol>`
+      : '<p class="muted">Mehrere Namen auf einmal gehen mit Komma getrennt.</p>'}</section>
+  <section class="card"><h2>Modus</h2>
+    <label class="opt">Auslosung<select data-cfg="order"><option value="random"${c.order === 'random' ? ' selected' : ''}>Zufällig</option><option value="seed"${c.order === 'seed' ? ' selected' : ''}>Setzliste</option></select></label>
+    <label class="opt">Sieg bei<select data-cfg="legs">${legs(c.legs)}</select></label>
+    <label class="opt">Sieg im Finale bei<select data-cfg="final">${legs(c.final)}</select></label>
+    <label class="opt">Spiel um Platz 3<input type="checkbox" data-cfg="third"${c.third ? ' checked' : ''}></label></section>
+  <button class="btn primary block" id="start"${n < 2 ? ' disabled' : ''}>Turnier starten</button>
+  <p class="muted" style="text-align:center">${n < 2 ? 'Mindestens 2 Spieler nötig.' : byes ? `${byes} ${byes === 1 ? 'Freilos' : 'Freilose'} in der ersten Runde${c.order === 'seed' ? ' für die Obersten der Liste' : ', per Los vergeben'}.` : 'Geht genau auf, keine Freilose.'}</p>`;
+}
+function render() {
+  const app = $('#app'), sc = $('.scroll')?.scrollLeft;
+  $('#new').hidden = !S.t;
+  app.className = S.t && tab === 'tree' ? 'wide' : '';
+  app.innerHTML = (saveBad ? '<p class="warn" role="alert">Speichern nicht möglich. Beim Schließen der Seite gehen die Daten verloren (privater Modus?).</p>' : '') +
+    (S.t ? `<div class="tabs"><button data-tab="list" aria-pressed="${tab === 'list'}">Spiele</button><button data-tab="tree" aria-pressed="${tab === 'tree'}">Turnierbaum</button></div>` + (tab === 'list' ? listView() : treeView()) : setupView());
+  if (sc && $('.scroll')) $('.scroll').scrollLeft = sc;
+}
+function drawDlg() {
+  if (!open) return;
+  const r = open, m = at(r), p = players(r), w = winSide(r), t = target(r);
+  $('#dlg').innerHTML = `<div class="dh"><b>${rname(r)}</b><div class="muted">Wer zuerst ${t} ${t === 1 ? 'Leg' : 'Legs'} hat, gewinnt</div></div><div class="duel">` + [0, 1].map(i => {
+    const n = esc(S.t.p[p[i]]);
+    return `<div class="side${w === i ? ' w' : ''}"><div class="nm">${n}</div><div class="num">${m.s[i]}</div>
+      <button class="btn primary plus" data-add="${i}" aria-label="Leg für ${n}"${w !== null ? ' disabled' : ''}>+1 Leg</button>
+      <button class="btn" data-sub="${i}" aria-label="Leg von ${n} abziehen"${m.s[i] && m.wo === null ? '' : ' disabled'}>−1</button>
+      <button class="btn wo" data-wo="${i}" aria-label="${n}: ${m.wo === i ? 'Aufgabe zurücknehmen' : 'gibt auf'}"${w !== null && m.wo !== i ? ' disabled' : ''}>${m.wo === i ? 'Zurücknehmen' : 'Gibt auf'}</button></div>`;
+  }).join('') + `</div><div id="res" role="status">${w === null ? '' : esc(S.t.p[p[w]]) + ' gewinnt'}</div><button class="btn block${w === null ? '' : ' primary'}" data-close>${w === null ? 'Schließen' : 'Fertig'}</button>`;
+}
+
+/* ---------- Bedienung ---------- */
+$('#app').addEventListener('submit', e => {
+  e.preventDefault();
+  const dup = [];
+  for (const raw of $('#name').value.split(/[,;\n]/)) {
+    const n = raw.trim().replace(/\s+/g, ' ').slice(0, 30);
+    if (!n) continue;
+    if (S.names.some(x => x.toLowerCase() === n.toLowerCase())) dup.push(n); else S.names.push(n);
+  }
+  msg = dup.length ? 'Schon dabei: ' + dup.join(', ') : '';
+  save(); render(); $('#name').focus();
+});
+$('#app').addEventListener('change', e => {
+  const k = e.target.dataset.cfg;
+  if (!k) return;
+  S.cfg[k] = k === 'third' ? e.target.checked : k === 'order' ? e.target.value : +e.target.value;
+  const draft = $('#name').value;
+  save(); render(); $('#name').value = draft;
+});
+$('#app').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.tab) { tab = d.tab; render(); }
+  else if (d.r) { open = d.r === 'third' ? 'third' : d.r.split(',').map(Number); drawDlg(); $('#dlg').showModal(); }
+  else if (d.del || d.up) {
+    const i = +(d.del ?? d.up), draft = $('#name').value;
+    if (d.del) S.names.splice(i, 1); else [S.names[i - 1], S.names[i]] = [S.names[i], S.names[i - 1]];
+    msg = ''; save(); render(); $('#name').value = draft;
+  }
+  else if (b.id === 'start') {
+    if ($('#name').value.trim()) { msg = 'Im Namensfeld steht noch ein Name. Erst hinzufügen oder löschen.'; $('.warn').textContent = msg; $('#name').focus(); return; }
+    S.t = build(S.names, S.cfg); tab = 'list'; msg = ''; save(); render(); scrollTo(0, 0);
+  }
+});
+$('#dlg').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) { if (e.target === $('#dlg')) { const q = $('#dlg').getBoundingClientRect(); if (e.clientY < q.top || e.clientY > q.bottom || e.clientX < q.left || e.clientX > q.right) $('#dlg').close(); } return; }
+  const d = b.dataset;
+  if ('close' in d) $('#dlg').close();
+  else if (d.add) change(open, m => { m.s[+d.add]++; });
+  else if (d.sub) change(open, m => { m.s[+d.sub]--; });
+  else if (d.wo) change(open, m => { m.wo = m.wo === null ? +d.wo : null; });
+});
+$('#dlg').addEventListener('close', () => { open = null; });
+$('#new').addEventListener('click', () => {
+  if (!confirm('Aktuelles Turnier beenden und löschen? Die Spielerliste bleibt erhalten.')) return;
+  S.t = null; save(); render(); scrollTo(0, 0);
+});
+render();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
