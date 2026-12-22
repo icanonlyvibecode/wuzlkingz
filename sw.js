@@ -1,5 +1,5 @@
 // WuzlkingZ – Offline-Cache: Seite lädt auch ohne Empfang (Netzwerk zuerst, sonst Cache)
-const CACHE = 'wuzlkingz-v3';
+const CACHE = 'wuzlkingz-v4';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './demo-daten.json'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
