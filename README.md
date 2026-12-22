@@ -30,6 +30,10 @@ service cloud.firestore {
 }
 ```
 
+## Dart-Turnier
+
+`dart.html` ist eine eigenständige Seite für K.-o.-Turniere mit beliebig vielen Spielern (ab 2). Freilose werden automatisch vergeben. Alle Daten bleiben lokal im Browser des Handys.
+
 ## Desktop-Version
 
 `desktop/kicker.html` ist die Version fürs Netzlaufwerk (Edge/Chrome, speichert in `kicker-daten.json` im selben Ordner). Sie wird hier nur als Sicherung aufbewahrt.
