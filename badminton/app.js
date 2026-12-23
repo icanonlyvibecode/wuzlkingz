@@ -95,7 +95,9 @@ async function verbinden(cfg, fragen) {
       data = clone(lies('lokal') || leer()); data.rev++; data.updated = jetzt(); await Cloud.put(data, null);
     }
     merke('cloud', cfg); merke('art', 'cloud'); merke('wartend', []); merke('kopie', data);
-    S.art = 'cloud'; S.fern = data; S.online = true; S.fehler = null; auffrischen(); toast('Verbunden. Alle sehen jetzt denselben Stand.');
+    S.art = 'cloud'; S.fern = data; S.online = true; S.fehler = null; S.wahl = S.pick = null;
+    if (!fragen) S.tab = 'spiel';
+    auffrischen(); toast('Verbunden. Alle sehen jetzt denselben Stand.');
   } catch (e) { Cloud.cfg = vorher; toast('Verbinden hat nicht geklappt: ' + e.message, true); }
 }
 
@@ -152,8 +154,24 @@ const heim = x => `<div class="buehne">${leiste(x)}${stand(x)}
     ${pause(x)}</div>${planListe(x)}`;
 function tabSpiel() {
   const x = dran();
-  if (!x) return `<div class="start">${kopf('Wer spielt heute?', ball)}${werForm()}${S.art === 'lokal' ? '<p class="klein">Schon eine Gruppe? Öffne einfach den Einladungslink, den du bekommen hast.</p>' : ''}</div>`;
+  if (!x) return `<div class="start">${kopf('Wer spielt heute?', ball)}${werForm()}${S.art === 'lokal' ? `<section class="beitritt"><h2>Schon eine Gruppe?</h2><p>Kopiere den Einladungslink, den du bekommen hast, und füge ihn hier ein.</p>${linkForm()}</section>` : ''}</div>`;
   return `<div class="heim">${heim(x)}</div>`;
+}
+/* Einladungslink einfügen: nötig z. B. am iPhone, wo die App am Startbildschirm eigene Daten hat */
+const linkForm = () => `<form class="neu" data-form="beitreten"><label for="einlLink">Einladungslink einfügen</label><div><input id="einlLink" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="https://…"><button class="btn">Beitreten</button></div></form>`;
+function linkLesen(t) {
+  try {
+    const c = JSON.parse(atob(decodeURIComponent(t.match(/#gruppe=([^\s#&]+)/)[1])));
+    if ([c.project, c.key, c.code].every(x => typeof x === 'string' && x)) return { project: c.project, key: c.key, code: c.code };
+  } catch (e) { }
+  return null;
+}
+function beitreten(text) {
+  const c = linkLesen(text); if (!c) return toast('Das ist kein vollständiger Einladungslink. Bitte den ganzen Link kopieren.', true);
+  if (S.art === 'cloud') { if (Cloud.cfg.code !== c.code) verbinden(c, false); return; }
+  const n = spiele(S.daten).length; if (!n) return verbinden(c, false);
+  S.beitritt = c;
+  sheet(`<h2>Gruppe beitreten?</h2><p>Auf diesem Handy ${n === 1 ? 'ist' : 'sind'} schon ${mehr(n, 'Spiel', 'Spiele')} eingetragen. Sie werden nicht in die Gruppe übernommen und danach nicht mehr angezeigt. Wenn du sie behalten willst, sichere sie vorher unter „Mehr“ mit „Daten speichern“.</p><div class="fuss"><button class="btn" data-act="zu">Abbrechen</button><button class="btn haupt" data-act="beitretenJa">Beitreten</button></div>`);
 }
 /* Auswahl der Mitspieler */
 function werForm() {
@@ -209,7 +227,7 @@ function tabMehr() {
   <section><h2>Gemeinsam nutzen</h2>${S.art === 'cloud'
     ? `<p>${S.online ? 'Verbunden. Alle mit dem Einladungslink sehen denselben Stand.' : `Gerade keine Verbindung (${esc(S.fehler || '')}).`} ${wartend().length ? mehr(wartend().length, 'Änderung wartet', 'Änderungen warten') + ' auf Upload.' : ''}</p><div class="reihe"><button class="btn haupt" data-act="teilen">Einladungslink teilen</button><button class="btn" data-act="sync">Aktualisieren</button></div>`
     : `<p>Die Spiele liegen bisher nur auf diesem Handy. Verbinde sie mit deinem Firebase-Projekt, damit alle denselben Stand sehen. Die Mitspieler brauchen danach nur den Einladungslink.</p>
-      <form data-form="cloud" class="cloud">${feld('cProjekt', 'Projekt-ID', c.project || wk.project, 'z. B. wuzlkingz-12345')}${feld('cKey', 'Web-API-Key', c.key || wk.key, 'AIza…')}<button class="btn haupt">Gruppe anlegen und verbinden</button></form>`}
+      <form data-form="cloud" class="cloud">${feld('cProjekt', 'Projekt-ID', c.project || wk.project, 'z. B. wuzlkingz-12345')}${feld('cKey', 'Web-API-Key', c.key || wk.key, 'AIza…')}<button class="btn haupt">Gruppe anlegen und verbinden</button></form><h3>Einer Gruppe beitreten</h3>${linkForm()}`}
     <h2>Sicherung</h2><div class="reihe"><button class="btn" data-act="export">Daten speichern</button><button class="btn" data-act="import">Daten laden</button></div></section></div></div>`;
 }
 
@@ -262,6 +280,7 @@ const aktionen = {
   },
   export() { const a = document.createElement('a'), d = new Date(); a.href = URL.createObjectURL(new Blob([JSON.stringify(S.daten)], { type: 'application/json' })); a.download = `badminton-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); },
   import() { $('datei').click(); },
+  beitretenJa() { zu(); verbinden(S.beitritt, false); },
   importJa() { if (aendern({ t: 'alles', d: S.imp }, 'Daten geladen')) zu(); },
 };
 const formulare = {
@@ -273,6 +292,7 @@ const formulare = {
     const f = imSheet ? $('sheet').querySelector('#neuName') : $('neuName'); if (f) { f.value = ''; f.focus(); }
   },
   umbenennen(f) { const v = $('umbName').value.trim().replace(/\s+/g, ' '); if (v && aendern({ t: 'spielerName', id: f.dataset.id, name: v })) { S.umb = null; zeichnen(); } },
+  beitreten() { beitreten($('einlLink').value); },
   cloud() {
     const project = $('cProjekt').value.trim(), key = $('cKey').value.trim(); if (!project || !key) return toast('Bitte Projekt-ID und API-Key eintragen', true);
     const abc = 'abcdefghjkmnpqrstuvwxyz23456789', code = 'badminton-' + Array.from(crypto.getRandomValues(new Uint8Array(20)), x => abc[x % abc.length]).join('');
@@ -294,9 +314,8 @@ if (lies('art') === 'cloud' && Cloud.cfg) { S.art = 'cloud'; S.fern = lies('kopi
 if (S.daten.now) S.filter.mode = S.daten.now.mode;
 auffrischen();
 const einladung = () => {
-  const m = location.hash.match(/^#gruppe=(.+)$/); if (!m) return;
-  try { const c = JSON.parse(atob(decodeURIComponent(m[1]))); history.replaceState(null, '', location.pathname); if (!Cloud.cfg || S.art !== 'cloud' || Cloud.cfg.code !== c.code) verbinden({ project: String(c.project), key: String(c.key), code: String(c.code) }, false); }
-  catch (e) { toast('Der Einladungslink ist unvollständig.', true); }
+  if (!location.hash.startsWith('#gruppe=')) return;
+  const h = location.hash; history.replaceState(null, '', location.pathname); beitreten(h);
 };
 einladung(); addEventListener('hashchange', einladung); abgleich();
 setInterval(() => { if (!document.hidden) abgleich(); }, 15000);

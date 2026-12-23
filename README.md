@@ -38,7 +38,7 @@ service cloud.firestore {
 
 `badminton/` ist eine eigenständige Web-App für Badminton: 2 gegen 2 (4–8 Spieler, bis 21) oder 1 gegen 1 (2–8 Spieler, bis 7), immer mit 2 Punkten Abstand. Eine Runde enthält jede mögliche Begegnung genau einmal, danach startet automatisch die nächste.
 
-- **Gemeinsam nutzen:** unter „Mehr“ Projekt-ID und Web-API-Key des Firebase-Projekts eintragen und den Einladungslink verschicken. Es gelten dieselben Firestore-Regeln wie oben; die Gruppe liegt als eigenes Dokument neben der Kicker-Liga. Der Link enthält den Zugang: Wer ihn hat, kann eintragen.
+- **Gemeinsam nutzen:** unter „Mehr“ Projekt-ID und Web-API-Key des Firebase-Projekts eintragen und den Einladungslink verschicken. Mitspieler öffnen ihn oder fügen ihn in der App ein (nötig am iPhone, wenn die App am Startbildschirm liegt). Es gelten dieselben Firestore-Regeln wie oben; die Gruppe liegt als eigenes Dokument neben der Kicker-Liga. Der Link enthält den Zugang: Wer ihn hat, kann eintragen.
 - **Tests:** `node --test badminton/test/logik.test.js`
 
 ## Desktop-Version
