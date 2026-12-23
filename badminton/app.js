@@ -5,12 +5,11 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const clone = o => JSON.parse(JSON.stringify(o));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const jetzt = () => new Date().toISOString();
-const plus = x => x > 0 ? '+' + x : String(x).replace('-', '−');
 const mehr = (n, e, m) => n + ' ' + (n === 1 ? e : m);
 const lies = (k, def = null) => { try { const v = localStorage.getItem('bd-' + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } };
 const merke = (k, v) => localStorage.setItem('bd-' + k, JSON.stringify(v));
 
-const S = { tab: 'spiel', art: 'lokal', daten: null, fern: null, online: true, fehler: null, pick: null, filter: { mode: 2, runde: false }, wahl: null, eingabe: null };
+const S = { tab: 'spiel', art: 'lokal', daten: null, fern: null, online: true, fehler: null, pick: null, filter: { mode: 2, zeit: 'alle', tag: null }, wahl: null, eingabe: null };
 
 /* ================= Speicherung und Cloud (Firebase Firestore wie bei WuzlkingZ) ================= */
 const Cloud = {
@@ -48,7 +47,7 @@ let bild = '';
 function auffrischen(immer = true) {
   S.daten = ansicht();
   const neu = JSON.stringify([S.daten, S.online, wartend().length]);
-  if (!immer && (neu === bild || $('app').contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) return;
+  if (!immer && (neu === bild || $('app').contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))) return;
   bild = neu; zeichnen();
 }
 let laeuft = false, nochmal = false;
@@ -203,19 +202,20 @@ function zeigeEingabe() {
 }
 
 /* ================= Tabelle, Verlauf, Mehr ================= */
+const tagText = t => new Date(t).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 function tabTabelle() {
   const f = S.filter, r = S.daten.now && rundenVon(S.daten, f.mode, S.daten.now.ids).find(offen);
-  const L = spiele(S.daten, { mode: f.mode, rid: f.runde && r ? r.id : null }), nurR = f.runde && r;
-  if (f.runde && !r) L.length = 0;
+  const tage = [...new Set(spiele(S.daten, { mode: f.mode }).map(g => tagVon(g.at)))], tag = tage.includes(f.tag) ? f.tag : tage[0]; // neuester zuerst
+  const nurR = f.zeit === 'runde' && r, L = f.zeit === 'runde' && !r || f.zeit === 'tag' && !tag ? [] : spiele(S.daten, { mode: f.mode, rid: nurR ? r.id : null, tag: f.zeit === 'tag' ? tag : null });
   const T = tabelle(L, nurR ? r.players : []), D = f.mode === 2 ? tabelle(L, [], true) : [];
-  const tab = (liste, k) => `<table><thead><tr><th>${k}</th><th>Spiele</th><th>Siege</th><th>Quote</th><th>Punkte</th></tr></thead><tbody>${liste.map((e, i) => `<tr><td><span class="pl">${i + 1}</span>${e.ids.map(x => esc(name(x))).join(' & ')}</td><td>${e.g}</td><td>${e.w}</td><td><b>${e.g ? Math.round(100 * e.w / e.g) + ' %' : '–'}</b></td><td>${plus(e.d)}</td></tr>`).join('')}</tbody></table>`;
-  return `<div class="seite">${kopf('Tabelle')}<div class="filter">${seg('fModus', [[2, '2 gegen 2'], [1, '1 gegen 1']], f.mode)}${seg('fRunde', [['alle', 'Gesamt'], ['runde', 'Diese Runde']], f.runde ? 'runde' : 'alle')}</div>
-    ${T.length && L.length ? `<div class="zwei"><section>${tab(T, 'Spieler')}<p class="klein">Sortiert nach Siegquote, dann nach Punktedifferenz pro Spiel.</p></section>${D.length ? `<section><h2>Beste Duos</h2>${tab(D.slice(0, 15), 'Duo')}</section>` : ''}</div>` : '<p class="nix">Hier steht die Tabelle, sobald das erste Ergebnis eingetragen ist.</p>'}
-    ${r ? matrix(r) : ''}</div>`;
+  const tab = (liste, k) => `<table><thead><tr><th>${k}</th><th>Spiele</th><th>Siege</th><th>Quote</th><th>Punkte</th></tr></thead><tbody>${liste.map((e, i) => `<tr><td><span class="pl">${i + 1}</span>${e.ids.map(x => esc(name(x))).join(' & ')}</td><td>${e.g}</td><td>${e.w}</td><td><b>${e.g ? Math.round(100 * e.w / e.g) + ' %' : '–'}</b></td><td>${e.p}:${e.c}</td></tr>`).join('')}</tbody></table>`;
+  return `<div class="seite">${kopf('Tabelle')}<div class="filter">${seg('fModus', [[2, '2 gegen 2'], [1, '1 gegen 1']], f.mode)}${seg('fZeit', [['alle', 'Gesamt'], ['runde', 'Runde'], ['tag', 'Spieltag']], f.zeit)}${f.zeit === 'tag' && tag ? `<label for="fTag">Spieltag auswählen</label><select id="fTag">${tage.map((t, i) => `<option value="${t}" ${t === tag ? 'selected' : ''}>${i ? '' : 'Letzter: '}${tagText(t + 'T12:00:00')}</option>`).join('')}</select>` : ''}</div>
+    ${T.length && L.length ? `<div class="zwei"><section>${tab(T, 'Spieler')}<p class="klein">Sortiert nach Siegquote, dann nach Punkteabstand pro Spiel. Punkte: eigene:gegnerische.</p></section>${D.length ? `<section><h2>Beste Duos</h2>${tab(D.slice(0, 15), 'Duo')}</section>` : ''}</div>` : `<p class="nix">${f.zeit === 'runde' ? 'In dieser Runde ist noch kein Ergebnis eingetragen.' : 'Hier steht die Tabelle, sobald das erste Ergebnis eingetragen ist.'}</p>`}
+    ${r && f.zeit !== 'tag' ? matrix(r) : ''}</div>`;
 }
 function tabVerlauf() {
   const L = spiele(S.daten), T = {}, max = S.mehrV || 60;
-  L.slice(0, max).forEach(g => (T[new Date(g.at).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })] = T[new Date(g.at).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })] || []).push(g));
+  L.slice(0, max).forEach(g => { const t = tagText(g.at); (T[t] = T[t] || []).push(g); });
   return `<div class="seite">${kopf('Verlauf')}${L.length ? '<p class="klein">Tippe auf ein Spiel, um es zu ändern oder zu löschen.</p>' : '<p class="nix">Noch keine Spiele eingetragen.</p>'}
     ${Object.entries(T).map(([t, l]) => `<section class="tag"><h2>${esc(t)}</h2><p class="klein">${mehr(l.length, 'Spiel', 'Spiele')}</p><ol class="liste">${l.map(g => zeile(S.daten.rounds.find(r => r.id === g.rid), g.i)).join('')}</ol></section>`).join('')}
     ${L.length > max ? '<button class="btn" data-act="mehrV">Ältere Spiele zeigen</button>' : ''}</div>`;
@@ -244,7 +244,7 @@ function zeichnen() {
 const eingabe = (rid, i, w, n, z) => { S.eingabe = { rid, i, w, n, z }; zeigeEingabe(); };
 function abschluss(r, titel, knoepfe) {
   const T = tabelle(spiele(S.daten, { rid: r.id }), r.players), top = T.filter(t => t.g && t.w / t.g === T[0].w / T[0].g && t.d / t.g === T[0].d / T[0].g);
-  sheet(`<div class="fertig">${ball}<h2>${titel}</h2><p>${team(top.map(t => t.ids[0]))} ${top.length > 1 ? 'liegen' : 'liegt'} vorne.</p><ol>${T.map(t => `<li><b>${esc(name(t.ids[0]))}</b><span>${mehr(t.w, 'Sieg', 'Siege')} in ${mehr(t.g, 'Spiel', 'Spielen')}, ${plus(t.d)}</span></li>`).join('')}</ol>${knoepfe}</div>`);
+  sheet(`<div class="fertig">${ball}<h2>${titel}</h2><p>${team(top.map(t => t.ids[0]))} ${top.length > 1 ? 'liegen' : 'liegt'} vorne.</p><ol>${T.map(t => `<li><b>${esc(name(t.ids[0]))}</b><span>${mehr(t.w, 'Sieg', 'Siege')} in ${mehr(t.g, 'Spiel', 'Spielen')}, ${t.p}:${t.c}</span></li>`).join('')}</ol>${knoepfe}</div>`);
 }
 const aktionen = {
   tab(b) { S.tab = b.dataset.k; S.umb = S.weg = null; zeichnen(); scrollTo(0, 0); },
@@ -288,7 +288,7 @@ const aktionen = {
   },
   loeschen() { const e = S.eingabe; if (!e.sicher) { e.sicher = true; return zeigeEingabe(); } if (aendern({ t: 'ergebnisWeg', rid: e.rid, i: e.i }, 'Ergebnis gelöscht')) zu(); },
   zu,
-  fModus(b) { S.filter.mode = +b.dataset.k; zeichnen(); }, fRunde(b) { S.filter.runde = b.dataset.k === 'runde'; zeichnen(); },
+  fModus(b) { S.filter.mode = +b.dataset.k; zeichnen(); }, fZeit(b) { S.filter.zeit = b.dataset.k; S.filter.tag = null; zeichnen(); },
   mehrV() { S.mehrV = (S.mehrV || 60) + 100; zeichnen(); },
   umb(b) { S.umb = b.dataset.id; zeichnen(); $('umbName').focus(); },
   weg(b) { if (S.weg !== b.dataset.id) { S.weg = b.dataset.id; return zeichnen(); } S.weg = null; aendern({ t: 'spielerWeg', id: b.dataset.id }, 'Entfernt. Gespielte Spiele bleiben erhalten.') || zeichnen(); },
@@ -322,6 +322,7 @@ const formulare = {
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) aktionen[b.dataset.act](b); else if (e.target === $('sheet')) zu(); });
 document.addEventListener('submit', e => { e.preventDefault(); formulare[e.target.dataset.form](e.target); });
+document.addEventListener('change', e => { if (e.target.id === 'fTag') { S.filter.tag = e.target.value; zeichnen(); $('fTag').focus(); } });
 $('datei').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { S.imp = pruefen(JSON.parse(await f.text())); sheet(`<h2>Daten laden?</h2><p>Die Sicherung enthält ${S.imp.players.length} Spieler und ${mehr(spiele(S.imp).length, 'Spiel', 'Spiele')}. Sie ersetzt alles, was jetzt ${S.art === 'cloud' ? 'in der gemeinsamen Gruppe' : 'auf diesem Handy'} gespeichert ist.</p><div class="fuss"><button class="btn" data-act="zu">Abbrechen</button><button class="btn haupt" data-act="importJa">Ersetzen</button></div>`); }
