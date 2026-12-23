@@ -76,11 +76,12 @@ dialog{border:0;padding:0;width:100%;max-width:560px;max-height:94%;margin:auto 
 
 /* ---------- Tabelle, Verlauf, Mehr ---------- */
 .filter{display:grid;gap:8px;margin-bottom:16px;max-width:560px}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{font-size:14px;font-weight:600;color:var(--leise);text-align:right;padding:6px 3px}td{white-space:nowrap;text-align:right;padding:12px 3px;border-top:1.5px solid var(--linie)}th:first-child,td:first-child{text-align:left}td:first-child{white-space:normal;font-weight:700;line-height:1.25}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{font-size:14px;font-weight:600;color:var(--leise);text-align:right;padding:6px 3px}td{white-space:nowrap;text-align:right;padding:12px 3px;border-top:1.5px solid var(--linie)}th:first-child,td:first-child{text-align:left}td:first-child{white-space:normal;overflow-wrap:anywhere;font-weight:700;line-height:1.25}
 tbody td:first-child{padding-left:26px}.pl{display:inline-block;width:24px;margin-left:-24px;font:700 21px/1 var(--titel);color:var(--haupt)}
 .nix{padding:26px 0;color:var(--leise)}.spieler li{display:flex;align-items:center;gap:16px;border-top:1.5px solid var(--linie);min-height:54px}.spieler li>b{flex:1}.spieler form{flex:1;padding:6px 0}.aus b{opacity:.55}.cloud .btn{margin-top:14px;width:100%}.tag h2{margin-bottom:2px}
 @media(min-width:820px){.zwei,.heim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 48px;align-items:start}.plan h2:first-child,.zwei h2:first-child{margin-top:4px}
 
   .plan,.mat{padding-top:20px}
   dialog{margin:auto;border-radius:20px}}
+@media(max-width:350px){table{font-size:14px}th{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
