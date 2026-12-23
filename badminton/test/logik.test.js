@@ -89,3 +89,25 @@ test('Filter nach Spieltag', () => {
   A.equal(L.spiele(d, { tag: '2026-01-05' }).length, 1); A.equal(L.spiele(d, { mode: 2, tag: '2026-01-12' }).length, 2);
   A.equal(L.spiele(d, { mode: 1, tag: '2026-01-12' }).length, 0);
 });
+const satz = (d, rid, i, k, satz, alt) => L.anwenden(d, { t: 'satz', rid, i, k, satz, alt, z: 21, at: T0 });
+test('2 Gewinnsätze', () => {
+  const d = start(4, 2), rid = L.aktuelleRunde(d).id, g = () => d.rounds[0].games[0], ok = () => L.pruefen(JSON.parse(JSON.stringify(d)));
+  L.anwenden(d, { t: 'jetzt', mode: 2, ids: d.now.ids, saetze: 2, at: T0 }); A.equal(L.saetzeVon(d, 2), 2); A.equal(L.saetzeVon(d, 1), 1);
+  satz(d, rid, 0, 0, [21, 5]); A.equal(g().s, undefined); A.equal(L.spiele(d).length, 0); ok();
+  A.throws(() => L.anwenden(d, { t: 'ergebnis', rid, i: 0, s: [21, 5], z: 21, at: T0 }), /Sätzen/);
+  satz(d, rid, 0, 1, [19, 21]); A.equal(g().s, undefined);
+  satz(d, rid, 0, 2, [20, 22]); A.deepEqual(g().s, [1, 2]); ok();
+  A.throws(() => satz(d, rid, 0, 3, [21, 5]), /entschieden/); A.throws(() => satz(d, rid, 0, 0, [21, 7]), /schon eingetragen/);
+  const t = L.tabelle(L.spiele(d), d.now.ids); // Sieger mit weniger Punkten
+  A.deepEqual([t[0].g, t[0].w, t[0].p, t[0].c], [1, 1, 48, 60]);
+  satz(d, rid, 0, 1, [21, 19], [19, 21]); A.deepEqual([g().sets.length, g().s], [2, [2, 0]]); ok(); // 3. Satz entfällt
+  satz(d, rid, 0, 0, [5, 21], [21, 5]); A.equal(g().s, undefined); ok(); // wieder offen
+});
+test('2 Gewinnsätze: Rundenwechsel, Satz löschen, Abbruch', () => {
+  const d = start(4, 2), rid = L.aktuelleRunde(d).id;
+  for (let i = 0; i < 3; i++) for (let k = 0; k < 2; k++) satz(d, rid, i, k, [21, 9]);
+  A.equal(L.aktuelleRunde(d).n, 2);
+  L.anwenden(d, { t: 'satzWeg', rid, i: 2, k: 1, at: T0 }); A.equal(L.aktuelleRunde(d).id, rid); A.equal(d.rounds.length, 1);
+  L.anwenden(d, { t: 'satzWeg', rid, i: 2, k: 0, at: T0 }); A.equal(d.rounds[0].games[2].sets, undefined); L.pruefen(d);
+  L.anwenden(d, { t: 'abbrechen', rid, at: T0 }); L.anwenden(d, { t: 'weiter', rid }); A.equal(L.aktuelleRunde(d).id, rid);
+});
