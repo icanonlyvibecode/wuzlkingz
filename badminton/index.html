@@ -16,12 +16,10 @@
 <script>
 (function(){var h=document.documentElement,m=matchMedia('(prefers-color-scheme: dark)');
 function f(){var t=h.dataset.theme;h.classList.toggle('dark',t?t==='dark':m.matches)}
-f();m.addEventListener&&m.addEventListener('change',f);new MutationObserver(f).observe(h,{attributes:true,attributeFilter:['data-theme']});
-try{h.dataset.design=JSON.parse(localStorage.getItem('bd-design'))||'feld'}catch(e){h.dataset.design='feld'}})();
+f();m.addEventListener&&m.addEventListener('change',f);new MutationObserver(f).observe(h,{attributes:true,attributeFilter:['data-theme']});})();
 </script>
 </head>
 <body>
-<div id="entwurf" hidden></div>
 <main id="app"></main>
 <nav id="nav" aria-label="Bereiche"></nav>
 <dialog id="sheet"></dialog>

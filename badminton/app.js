@@ -1,17 +1,14 @@
 /* Badminton-Runde: Oberfläche, Speicherung und Cloud-Abgleich. Die Spiellogik steht in logik.js. */
 {
-const $ = id => document.getElementById(id), H = document.documentElement;
+const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clone = o => JSON.parse(JSON.stringify(o));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const jetzt = () => new Date().toISOString();
 const plus = x => x > 0 ? '+' + x : String(x).replace('-', '−');
 const mehr = (n, e, m) => n + ' ' + (n === 1 ? e : m);
-const ENTWURF = H.hasAttribute('data-entwurf'); // Vorschau: Beispieldaten, nichts wird gespeichert
-const speicher = {};
-const lies = (k, def = null) => { try { const v = ENTWURF ? speicher[k] : localStorage.getItem('bd-' + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } };
-const merke = (k, v) => { const t = JSON.stringify(v); if (ENTWURF) speicher[k] = t; else localStorage.setItem('bd-' + k, t); };
-const DESIGNS = [['feld', 'Spielfeld'], ['tafel', 'Anzeigetafel'], ['plan', 'Spielplan']];
+const lies = (k, def = null) => { try { const v = localStorage.getItem('bd-' + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } };
+const merke = (k, v) => localStorage.setItem('bd-' + k, JSON.stringify(v));
 
 const S = { tab: 'spiel', art: 'lokal', daten: null, fern: null, online: true, fehler: null, pick: null, filter: { mode: 2, runde: false }, wahl: null, eingabe: null };
 
@@ -128,7 +125,7 @@ function dran() {
 }
 const zeile = (r, i, akt) => {
   const g = r.games[i], t = x => x.map(y => r.players[y]), s = g.s;
-  const T = (ids, w) => `<span class="t${s ? w ? ' sieg' : ' nied' : ''}">${H.dataset.design === 'plan' ? ids.map(punkt).join('') : ''}<b>${team(ids)}</b></span>`;
+  const T = (ids, w) => `<span class="t${s ? w ? ' sieg' : ' nied' : ''}"><b>${team(ids)}</b></span>`;
   return `<li><button class="zeile${i === akt ? ' akt' : ''}" data-act="${s ? 'aendereSpiel' : 'waehle'}" data-rid="${esc(r.id)}" data-i="${i}">${T(t(g.a), s && s[0] > s[1])}<span class="erg">${s ? s[0] + ':' + s[1] : 'gegen'}</span>${T(t(g.b), s && s[1] > s[0])}</button></li>`;
 };
 function planListe(x) {
@@ -144,27 +141,19 @@ function matrix(r) {
     ${r.players.map((p, i) => `<span class="ze">${punkt(p)}<b>${esc(name(p))}</b></span>` + r.players.map((q, j) => { if (i === j) return '<span class="leer"></span>'; const [f, g] = M[Math.min(i, j) + '-' + Math.max(i, j)]; return `<span class="ka${f === g ? ' voll' : ''}" style="--v:${Math.round(100 * f / g)}%">${f}/${g}</span>`; }).join('')).join('')}</div></section>`;
 }
 
-/* ================= Startseite, drei Entwürfe ================= */
+/* ================= Startseite ================= */
 const seite = (x, w) => `data-act="sieger" data-w="${w}" aria-label="${team(x[w])} hat gewonnen"`;
 const leiste = x => `<div class="leiste">${seg('modus', [[2, '2 gegen 2'], [1, '1 gegen 1']], x.r.mode)}<button class="btn" data-act="wer">Wer spielt?</button></div>`;
 const stand = x => `<div class="stand"><p><b>Runde ${x.r.n}</b><span>Spiel ${x.fertig + 1} von ${x.r.games.length}</span></p><div class="balken"><i style="width:${100 * x.fertig / x.r.games.length}%"></i></div></div>`;
 const pause = x => x.pause.length ? `<p class="pause"><span>Pause</span> ${x.pause.map(p => `<b>${esc(name(p))}</b>`).join(' ')}</p>` : '';
-const HEIM = {
-  feld: x => `<div class="buehne">${leiste(x)}${stand(x)}
+const heim = x => `<div class="buehne">${leiste(x)}${stand(x)}
     <div class="court"><svg viewBox="0 0 610 1340" preserveAspectRatio="none" aria-hidden="true"><path d="M4 4H606V1336H4zM46 4V1336M564 4V1336M4 76H606M4 1264H606M4 472H606M4 868H606M305 4V472M305 868V1336"/></svg>
       ${['a', 'b'].map(w => `<button class="haelfte ${w} m${x.r.mode}" ${seite(x, w)}>${x[w].map(p => `<b>${esc(name(p))}</b>`).join('')}</button>`).join(`<div class="netz">${ball}<span>Tippe auf die Sieger</span></div>`)}</div>
-    ${pause(x)}</div>${planListe(x)}`,
-  tafel: x => `<div class="buehne">${leiste(x)}
-    <div class="tafel">${['a', 'b'].map(w => `<button class="panel ${w}" ${seite(x, w)}><span class="namen">${x[w].map(p => `<b>${esc(name(p))}</b>`).join('')}</span><span class="klapp" aria-hidden="true"><i>0</i></span><span class="knopf">Gewonnen</span></button>`).join('')}</div>
-    <div class="unter">${stand(x)}${pause(x)}</div></div>${planListe(x)}`,
-  plan: x => `<div class="buehne">${kopf('Wer hat gewonnen?', ball)}${stand(x)}
-    <div class="duell">${['a', 'b'].map(w => `<button class="wer" ${seite(x, w)}><span class="pkt">${x[w].map(punkt).join('')}</span><b>${team(x[w])}</b></button>`).join('<span class="oder">gegen</span>')}</div>
-    ${pause(x)}${leiste(x)}</div><div>${planListe(x)}${matrix(x.r)}</div>`,
-};
+    ${pause(x)}</div>${planListe(x)}`;
 function tabSpiel() {
   const x = dran();
   if (!x) return `<div class="start">${kopf('Wer spielt heute?', ball)}${werForm()}${S.art === 'lokal' ? '<p class="klein">Schon eine Gruppe? Öffne einfach den Einladungslink, den du bekommen hast.</p>' : ''}</div>`;
-  return `<div class="heim">${HEIM[H.dataset.design](x)}</div>`;
+  return `<div class="heim">${heim(x)}</div>`;
 }
 /* Auswahl der Mitspieler */
 function werForm() {
@@ -201,7 +190,7 @@ function tabTabelle() {
   const tab = (liste, k) => `<table><thead><tr><th>${k}</th><th>Spiele</th><th>Siege</th><th>Quote</th><th>Punkte</th></tr></thead><tbody>${liste.map((e, i) => `<tr><td><span class="pl">${i + 1}</span>${e.ids.map(x => esc(name(x))).join(' & ')}</td><td>${e.g}</td><td>${e.w}</td><td><b>${e.g ? Math.round(100 * e.w / e.g) + ' %' : '–'}</b></td><td>${plus(e.d)}</td></tr>`).join('')}</tbody></table>`;
   return `<div class="seite">${kopf('Tabelle')}<div class="filter">${seg('fModus', [[2, '2 gegen 2'], [1, '1 gegen 1']], f.mode)}${seg('fRunde', [['alle', 'Gesamt'], ['runde', 'Diese Runde']], f.runde ? 'runde' : 'alle')}</div>
     ${T.length && L.length ? `<div class="zwei"><section>${tab(T, 'Spieler')}<p class="klein">Sortiert nach Siegquote, dann nach Punktedifferenz pro Spiel.</p></section>${D.length ? `<section><h2>Beste Duos</h2>${tab(D.slice(0, 15), 'Duo')}</section>` : ''}</div>` : '<p class="nix">Hier steht die Tabelle, sobald das erste Ergebnis eingetragen ist.</p>'}
-    ${r && H.dataset.design !== 'plan' ? matrix(r) : ''}</div>`;
+    ${r ? matrix(r) : ''}</div>`;
 }
 function tabVerlauf() {
   const L = spiele(S.daten), T = {}, max = S.mehrV || 60;
@@ -217,12 +206,11 @@ function tabMehr() {
     ? `<li><form data-form="umbenennen" data-id="${esc(p.id)}"><input id="umbName" aria-label="Neuer Name" maxlength="16" value="${esc(p.name)}"><button class="btn">Speichern</button></form></li>`
     : `<li class="${p.off ? 'aus' : ''}"><b>${esc(p.name)}</b>${p.off ? `<button class="link" data-act="zurueck" data-id="${esc(p.id)}">Wieder aufnehmen</button>` : `<button class="link" data-act="umb" data-id="${esc(p.id)}">Umbenennen</button><button class="link rot" data-act="weg" data-id="${esc(p.id)}">${S.weg === p.id ? 'Sicher?' : 'Entfernen'}</button>`}</li>`).join('')}</ul>
     <form class="neu" data-form="spielerNeu"><label for="neuName">Spieler hinzufügen</label><div><input id="neuName" maxlength="16" autocomplete="off" placeholder="Name"><button class="btn">Hinzufügen</button></div></form></section>
-  <section><h2>Gemeinsam nutzen</h2>${ENTWURF ? '<p>In der fertigen App schickst du hier einen Einladungslink an alle Mitspieler. In dieser Vorschau ist die Verbindung ausgeschaltet.</p>' : S.art === 'cloud'
+  <section><h2>Gemeinsam nutzen</h2>${S.art === 'cloud'
     ? `<p>${S.online ? 'Verbunden. Alle mit dem Einladungslink sehen denselben Stand.' : `Gerade keine Verbindung (${esc(S.fehler || '')}).`} ${wartend().length ? mehr(wartend().length, 'Änderung wartet', 'Änderungen warten') + ' auf Upload.' : ''}</p><div class="reihe"><button class="btn haupt" data-act="teilen">Einladungslink teilen</button><button class="btn" data-act="sync">Aktualisieren</button></div>`
     : `<p>Die Spiele liegen bisher nur auf diesem Handy. Verbinde sie mit deinem Firebase-Projekt, damit alle denselben Stand sehen. Die Mitspieler brauchen danach nur den Einladungslink.</p>
       <form data-form="cloud" class="cloud">${feld('cProjekt', 'Projekt-ID', c.project || wk.project, 'z. B. wuzlkingz-12345')}${feld('cKey', 'Web-API-Key', c.key || wk.key, 'AIza…')}<button class="btn haupt">Gruppe anlegen und verbinden</button></form>`}
-    ${ENTWURF ? '' : `<h2>Aussehen</h2>${seg('design', DESIGNS, H.dataset.design)}`}
-    ${ENTWURF ? '' : '<h2>Sicherung</h2><div class="reihe"><button class="btn" data-act="export">Daten speichern</button><button class="btn" data-act="import">Daten laden</button></div>'}</section></div></div>`;
+    <h2>Sicherung</h2><div class="reihe"><button class="btn" data-act="export">Daten speichern</button><button class="btn" data-act="import">Daten laden</button></div></section></div></div>`;
 }
 
 /* ================= Zeichnen ================= */
@@ -231,12 +219,10 @@ function zeichnen() {
   $('app').className = 't-' + S.tab;
   $('app').innerHTML = (S.art === 'cloud' && (!S.online || wartend().length) ? `<p class="hinweis">${S.online ? 'Wird übertragen …' : 'Offline. Einträge werden später übertragen.'}</p>` : '') + TABS.find(t => t[0] === S.tab)[2]();
   $('nav').innerHTML = TABS.map(([k, l]) => `<button data-act="tab" data-k="${k}" ${k === S.tab ? 'aria-current="page"' : ''}>${l}</button>`).join('');
-  if (ENTWURF) { $('entwurf').hidden = false; $('entwurf').innerHTML = `<span>Entwurf mit Beispieldaten</span>${seg('design', DESIGNS, H.dataset.design)}`; }
 }
 const eingabe = (rid, i, w, n) => { S.eingabe = { rid, i, w, n }; zeigeEingabe(); };
 const aktionen = {
   tab(b) { S.tab = b.dataset.k; S.umb = S.weg = null; zeichnen(); scrollTo(0, 0); },
-  design(b) { H.dataset.design = b.dataset.k; merke('design', b.dataset.k); zeichnen(); },
   modus(b) { const m = +b.dataset.k, n = S.daten.now; if (m === n.mode) return; S.pick = null; S.allePlan = false;
     const R = REGELN[m]; if (n.ids.length < R.min) { S.wahl = { mode: m, ids: [...n.ids] }; return sheet(''), werNeu(); }
     if (aendern({ t: 'jetzt', mode: m, ids: n.ids })) S.filter.mode = m; },
@@ -302,30 +288,19 @@ $('datei').addEventListener('change', async e => {
 });
 
 /* ================= Start ================= */
-function beispiel() {
-  const d = leer(), N = ['Sabine', 'Karin', 'Peter', 'Thomas', 'Monika', 'Georg'], tag = 864e5, t = Date.now(), z = ms => new Date(t - ms).toISOString();
-  N.forEach((n, i) => anwenden(d, { t: 'spielerNeu', p: { id: 'p' + i, name: n } }));
-  let k = 7; const zuf = n => (k = (k * 137 + 41) % 997) % n;
-  const spiele = (mode, ids, n, vor) => { anwenden(d, { t: 'jetzt', mode, ids, at: z(vor) }); for (let j = 0; j < n; j++) { const r = aktuelleRunde(d), i = r.games.findIndex(g => !g.s), v = zuf(9) + (mode === 2 ? 12 : 0) - (mode === 2 ? 0 : 2), lo = Math.max(0, v), hi = siegerPunkte(mode, lo); anwenden(d, { t: 'ergebnis', rid: r.id, i, s: zuf(5) < 3 ? [hi, lo] : [lo, hi], at: z(vor - (j + 1) * 9e5) }); } };
-  const alle = d.players.map(p => p.id), fuenf = alle.slice(0, 5);
-  spiele(2, alle, 9, 14 * tag); spiele(1, fuenf, 6, 7 * tag); spiele(2, fuenf, 6, 6 * 9e5 + 3e5);
-  return d;
-}
-S.daten = ENTWURF ? beispiel() : lies('lokal') || leer();
+S.daten = lies('lokal') || leer();
 Cloud.cfg = lies('cloud');
 if (lies('art') === 'cloud' && Cloud.cfg) { S.art = 'cloud'; S.fern = lies('kopie') || leer(); }
 if (S.daten.now) S.filter.mode = S.daten.now.mode;
 auffrischen();
-if (!ENTWURF) {
-  const einladung = () => {
-    const m = location.hash.match(/^#gruppe=(.+)$/); if (!m) return;
-    try { const c = JSON.parse(atob(decodeURIComponent(m[1]))); history.replaceState(null, '', location.pathname); if (!Cloud.cfg || S.art !== 'cloud' || Cloud.cfg.code !== c.code) verbinden({ project: String(c.project), key: String(c.key), code: String(c.code) }, false); }
-    catch (e) { toast('Der Einladungslink ist unvollständig.', true); }
-  };
-  einladung(); addEventListener('hashchange', einladung); abgleich();
-  setInterval(() => { if (!document.hidden) abgleich(); }, 15000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) abgleich(); });
-  addEventListener('online', abgleich);
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
-}
+const einladung = () => {
+  const m = location.hash.match(/^#gruppe=(.+)$/); if (!m) return;
+  try { const c = JSON.parse(atob(decodeURIComponent(m[1]))); history.replaceState(null, '', location.pathname); if (!Cloud.cfg || S.art !== 'cloud' || Cloud.cfg.code !== c.code) verbinden({ project: String(c.project), key: String(c.key), code: String(c.code) }, false); }
+  catch (e) { toast('Der Einladungslink ist unvollständig.', true); }
+};
+einladung(); addEventListener('hashchange', einladung); abgleich();
+setInterval(() => { if (!document.hidden) abgleich(); }, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) abgleich(); });
+addEventListener('online', abgleich);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 }
