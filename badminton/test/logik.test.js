@@ -1,0 +1,63 @@
+// Start: node --test badminton/test/logik.test.js
+const { test } = require('node:test'), A = require('node:assert');
+const L = require('../logik.js');
+const T0 = '2026-01-01T10:00:00Z';
+function start(n, mode) {
+  const d = L.leer(), ids = [];
+  for (let i = 0; i < n; i++) { ids.push('p' + i); L.anwenden(d, { t: 'spielerNeu', p: { id: 'p' + i, name: 'S' + i } }); }
+  L.anwenden(d, { t: 'jetzt', mode, ids, at: T0 }); return d;
+}
+test('Anzahl der Spiele', () => {
+  A.deepEqual([4, 5, 6, 7, 8].map(n => L.spielplan(2, n).length), [3, 15, 45, 105, 210]);
+  A.deepEqual([2, 4, 5, 6].map(n => L.spielplan(1, n).length), [1, 6, 10, 15]);
+});
+test('jede Begegnung genau einmal, alle gleich oft, kurze Pausen', () => {
+  for (const [m, ns] of [[2, [4, 5, 6, 7, 8]], [1, [2, 3, 4, 5, 6]]]) for (const n of ns) {
+    const p = L.spielplan(m, n), key = g => [g.a, g.b].map(t => [...t].sort().join('+')).sort().join('|');
+    A.equal(new Set(p.map(key)).size, p.length);
+    const c = Array(n).fill(0), pause = Array(n).fill(0); let maxP = 0, maxD = 0;
+    for (const g of p) { for (let i = 0; i < n; i++) if ([...g.a, ...g.b].includes(i)) { c[i]++; pause[i] = 0; } else maxP = Math.max(maxP, ++pause[i]); maxD = Math.max(maxD, Math.max(...c) - Math.min(...c)); }
+    A.equal(new Set(c).size, 1);
+    console.log(`Modus ${m}, ${n} Spieler: ${p.length} Spiele, längste Pause ${maxP}, größter Unterschied ${maxD}`);
+    if (m === 2 && n <= 6) { A.ok(maxP <= 2, 'Pause ' + maxP); A.ok(maxD <= 2); }
+  }
+});
+test('5 Spieler: nach 5 Spielen hat jeder mit jedem gespielt', () => {
+  const s = new Set(L.spielplan(2, 5).slice(0, 5).flatMap(g => [g.a, g.b].map(t => [...t].sort().join())));
+  A.equal(s.size, 10);
+});
+test('Punkteregeln', () => {
+  for (const s of [[21, 19], [21, 0], [22, 20], [25, 23]]) A.ok(L.gueltig(2, s), s.join());
+  for (const s of [[21, 20], [22, 19], [20, 18], [21, 21]]) A.ok(!L.gueltig(2, s), s.join());
+  for (const s of [[7, 5], [6, 8], [9, 7]]) A.ok(L.gueltig(1, s), s.join());
+  for (const s of [[7, 6], [8, 5], [21, 10]]) A.ok(!L.gueltig(1, s), s.join());
+});
+test('nach dem letzten Spiel startet die nächste Runde, Löschen nimmt sie zurück', () => {
+  const d = start(4, 2), r = L.aktuelleRunde(d);
+  for (let i = 0; i < 3; i++) L.anwenden(d, { t: 'ergebnis', rid: r.id, i, s: [21, 10], at: T0 });
+  A.equal(L.aktuelleRunde(d).n, 2);
+  L.anwenden(d, { t: 'ergebnisWeg', rid: r.id, i: 2 });
+  A.equal(L.aktuelleRunde(d).n, 1); A.equal(d.rounds.length, 1);
+});
+test('fehlt jemand, bleibt die alte Runde erhalten', () => {
+  const d = start(6, 2), r = L.aktuelleRunde(d);
+  L.anwenden(d, { t: 'ergebnis', rid: r.id, i: 0, s: [21, 10], at: T0 });
+  L.anwenden(d, { t: 'jetzt', mode: 2, ids: ['p0', 'p1', 'p2', 'p3', 'p4'], at: T0 });
+  A.equal(L.aktuelleRunde(d).games.length, 15);
+  L.anwenden(d, { t: 'jetzt', mode: 2, ids: ['p5', 'p1', 'p2', 'p3', 'p4', 'p0'], at: T0 });
+  A.equal(L.aktuelleRunde(d).id, r.id); A.equal(L.spiele(d).length, 1);
+});
+test('zwei Handys tragen dasselbe Spiel ein', () => {
+  const d = start(4, 2), rid = L.aktuelleRunde(d).id, op = s => ({ t: 'ergebnis', rid, i: 0, s, at: T0 });
+  L.anwenden(d, op([21, 10])); L.anwenden(d, op([21, 10]));
+  A.throws(() => L.anwenden(d, op([10, 21])), /schon eingetragen/);
+  L.anwenden(d, { ...op([10, 21]), alt: [21, 10] }); A.deepEqual(d.rounds[0].games[0].s, [10, 21]);
+});
+test('Tabelle', () => {
+  const d = start(4, 2), rid = L.aktuelleRunde(d).id;
+  L.anwenden(d, { t: 'ergebnis', rid, i: 0, s: [21, 15], at: T0 });
+  const t = L.tabelle(L.spiele(d), d.now.ids);
+  A.equal(t.length, 4); A.deepEqual([t[0].w, t[0].d, t[3].w, t[3].d], [1, 6, 0, -6]);
+  A.equal(L.tabelle(L.spiele(d), [], true).length, 2);
+  L.pruefen(JSON.parse(JSON.stringify(d)));
+});

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Badminton-Runde</title>
+<meta name="claude:search" content="Badminton-Tracker fürs Handy: zeigt das nächste Spiel, nimmt Endergebnisse auf und führt Tabelle und Verlauf. Für 4 bis 8 Spieler im Doppel oder 2 bis 8 im Einzel, jeder mit jedem und gegen jeden. Spielplan, Turnierplan, Punkteliste.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b7a63">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Badminton">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script>
+(function(){var h=document.documentElement,m=matchMedia('(prefers-color-scheme: dark)');
+function f(){var t=h.dataset.theme;h.classList.toggle('dark',t?t==='dark':m.matches)}
+f();m.addEventListener&&m.addEventListener('change',f);new MutationObserver(f).observe(h,{attributes:true,attributeFilter:['data-theme']});})();
+</script>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav" aria-label="Bereiche"></nav>
+<dialog id="sheet"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="datei" accept="application/json,.json" hidden aria-label="Sicherung auswählen">
+<script src="logik.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
