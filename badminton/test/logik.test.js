@@ -57,7 +57,7 @@ test('Tabelle', () => {
   const d = start(4, 2), rid = L.aktuelleRunde(d).id;
   L.anwenden(d, { t: 'ergebnis', rid, i: 0, s: [21, 15], at: T0 });
   const t = L.tabelle(L.spiele(d), d.now.ids);
-  A.equal(t.length, 4); A.deepEqual([t[0].w, t[0].d, t[3].w, t[3].d], [1, 6, 0, -6]);
+  A.equal(t.length, 4); A.deepEqual([t[0].w, t[0].d, t[3].w, t[3].d], [1, 6, 0, -6]); A.deepEqual([t[0].p, t[0].c, t[3].p, t[3].c], [21, 15, 15, 21]);
   A.equal(L.tabelle(L.spiele(d), [], true).length, 2);
   L.pruefen(JSON.parse(JSON.stringify(d)));
 });
@@ -82,4 +82,10 @@ test('abbrechen: Ergebnisse bleiben, danach neue Runde, Abbruch zurücknehmbar',
   L.anwenden(d, { t: 'ergebnis', rid, i: 0, s: [7, 2], z: 7, alt: [7, 3], at: T0 }); A.equal(d.rounds.length, 1);
   L.anwenden(d, { t: 'jetzt', mode: 1, ids, at: T0 }); A.equal(L.aktuelleRunde(d).n, 2);
   L.anwenden(d, { t: 'abbrechen', rid: L.aktuelleRunde(d).id, at: T0 }); A.equal(d.rounds.length, 1);
+});
+test('Filter nach Spieltag', () => {
+  const d = start(4, 2), rid = L.aktuelleRunde(d).id;
+  ['2026-01-05T18:00:00', '2026-01-12T18:00:00', '2026-01-12T19:00:00'].forEach((t, i) => L.anwenden(d, { t: 'ergebnis', rid, i, s: [21, 15], at: new Date(t).toISOString() }));
+  A.equal(L.spiele(d, { tag: '2026-01-05' }).length, 1); A.equal(L.spiele(d, { mode: 2, tag: '2026-01-12' }).length, 2);
+  A.equal(L.spiele(d, { mode: 1, tag: '2026-01-12' }).length, 0);
 });

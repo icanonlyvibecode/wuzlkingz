@@ -13,7 +13,7 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 [hidden]{display:none!important}
-button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:0;background:none;padding:0}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:0;background:none;padding:0}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 h1,h2,h3{font-family:var(--titel);line-height:1.08;margin:0;font-weight:700}
 h1{font-size:38px}h2{font-size:25px;margin:26px 0 10px}h3{font-size:19px;margin:16px 0 8px}
@@ -23,8 +23,8 @@ p{margin:0 0 10px}ol,ul{list-style:none;margin:0;padding:0}.klein{font-size:15px
 .btn{min-height:46px;padding:8px 16px;border-radius:10px;border:2px solid var(--haupt);font-weight:700;color:var(--ink)}
 .btn.haupt{background:var(--haupt);color:var(--auf)}.btn:disabled{opacity:.4;cursor:default}
 .link{min-height:44px;font-weight:650;text-decoration:underline;text-underline-offset:3px}.rot{color:var(--rot)}
-input{width:100%;min-height:48px;border:2px solid var(--linie);border-radius:10px;background:var(--bg);padding:8px 12px}label{display:block;font-weight:650;margin:12px 0 5px}
-input{background:var(--flaeche)}
+input,select{width:100%;min-height:48px;border:2px solid var(--linie);border-radius:10px;background:var(--bg);padding:8px 12px}label{display:block;font-weight:650;margin:12px 0 5px}
+input,select{background:var(--flaeche)}
 .seg{display:flex;background:var(--flaeche);border-radius:12px;padding:3px;flex:1}.seg button{flex:1;min-height:44px;padding:4px 8px;border-radius:9px;font-weight:650;line-height:1.15}.seg [aria-pressed=true]{background:var(--haupt);color:var(--auf)}
 .reihe{display:flex;flex-wrap:wrap;gap:10px}.hinweis{background:var(--flaeche);border-radius:10px;padding:8px 12px;font-size:15px}
 #nav{position:fixed;inset:auto 0 0;display:flex;justify-content:center;background:var(--bg);border-top:2px solid var(--linie);padding-bottom:env(safe-area-inset-bottom);z-index:5}
@@ -77,7 +77,7 @@ dialog{border:0;padding:0;width:100%;max-width:560px;max-height:94%;margin:auto 
 /* ---------- Tabelle, Verlauf, Mehr ---------- */
 .filter{display:grid;gap:8px;margin-bottom:16px;max-width:560px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{font-size:14px;font-weight:600;color:var(--leise);text-align:right;padding:6px 3px}td{white-space:nowrap;text-align:right;padding:12px 3px;border-top:1.5px solid var(--linie)}th:first-child,td:first-child{text-align:left}td:first-child{white-space:normal;font-weight:700;line-height:1.25}
-.pl{display:inline-block;width:1.5em;font:700 21px/1 var(--titel);color:var(--haupt)}
+tbody td:first-child{padding-left:26px}.pl{display:inline-block;width:24px;margin-left:-24px;font:700 21px/1 var(--titel);color:var(--haupt)}
 .nix{padding:26px 0;color:var(--leise)}.spieler li{display:flex;align-items:center;gap:16px;border-top:1.5px solid var(--linie);min-height:54px}.spieler li>b{flex:1}.spieler form{flex:1;padding:6px 0}.aus b{opacity:.55}.cloud .btn{margin-top:14px;width:100%}.tag h2{margin-bottom:2px}
 @media(min-width:820px){.zwei,.heim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 48px;align-items:start}.plan h2:first-child,.zwei h2:first-child{margin-top:4px}
 

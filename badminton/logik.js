@@ -153,20 +153,22 @@ function anwenden(d, op) {
 }
 
 /* ---------- Auswertung ---------- */
+/* Spieltag = Kalendertag am Handy, z. B. 2026-01-31 */
+const tagVon = at => { const d = new Date(at), z = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 function spiele(d, f = {}) {
   const out = [];
   for (const r of d.rounds) {
     if (f.mode && r.mode !== f.mode || f.rid && r.id !== f.rid) continue;
     r.games.forEach((g, i) => { if (g.s) out.push({ rid: r.id, i, n: r.n, mode: r.mode, a: g.a.map(x => r.players[x]), b: g.b.map(x => r.players[x]), s: g.s, at: g.at || r.start }); });
   }
-  return out.sort((x, y) => x.at < y.at ? 1 : x.at > y.at ? -1 : y.i - x.i);
+  return (f.tag ? out.filter(g => tagVon(g.at) === f.tag) : out).sort((x, y) => x.at < y.at ? 1 : x.at > y.at ? -1 : y.i - x.i);
 }
 const rang = (x, y) => !x.g - !y.g || y.w / (y.g || 1) - x.w / (x.g || 1) || y.d / (y.g || 1) - x.d / (x.g || 1) || y.g - x.g;
 function tabelle(liste, ids = [], paare = false) {
-  const T = {}; const z = k => T[k.join('+')] || (T[k.join('+')] = { ids: k, g: 0, w: 0, d: 0 });
+  const T = {}; const z = k => T[k.join('+')] || (T[k.join('+')] = { ids: k, g: 0, w: 0, d: 0, p: 0, c: 0 });
   ids.forEach(id => z([id]));
   for (const g of liste) for (const [t, x, y] of [[g.a, g.s[0], g.s[1]], [g.b, g.s[1], g.s[0]]])
-    for (const k of paare ? [[...t].sort()] : t.map(id => [id])) { const e = z(k); e.g++; e.d += x - y; if (x > y) e.w++; }
+    for (const k of paare ? [[...t].sort()] : t.map(id => [id])) { const e = z(k); e.g++; e.d += x - y; e.p += x; e.c += y; if (x > y) e.w++; }
   return Object.values(T).sort(rang);
 }
 /* Wie oft haben zwei Spieler in dieser Runde schon zusammen (2:2) bzw. gegeneinander (1:1) gespielt? */
@@ -177,4 +179,4 @@ function paarStand(r) {
   }
   return M;
 }
-if (typeof module !== 'undefined') module.exports = { REGELN, zielVon, siegerPunkte, gueltig, begegnungen, spielplan, leer, pruefen, gruppe, aktuelleRunde, anwenden, spiele, tabelle, paarStand };
+if (typeof module !== 'undefined') module.exports = { REGELN, zielVon, tagVon, siegerPunkte, gueltig, begegnungen, spielplan, leer, pruefen, gruppe, aktuelleRunde, anwenden, spiele, tabelle, paarStand };
