@@ -27,10 +27,10 @@ test('5 Spieler: nach 5 Spielen hat jeder mit jedem gespielt', () => {
   A.equal(s.size, 10);
 });
 test('Punkteregeln', () => {
-  for (const s of [[21, 19], [21, 0], [22, 20], [25, 23]]) A.ok(L.gueltig(2, s), s.join());
-  for (const s of [[21, 20], [22, 19], [20, 18], [21, 21]]) A.ok(!L.gueltig(2, s), s.join());
-  for (const s of [[7, 5], [6, 8], [9, 7]]) A.ok(L.gueltig(1, s), s.join());
-  for (const s of [[7, 6], [8, 5], [21, 10]]) A.ok(!L.gueltig(1, s), s.join());
+  for (const s of [[21, 19], [21, 0], [22, 20], [25, 23]]) A.ok(L.gueltig(21, s), s.join());
+  for (const s of [[21, 20], [22, 19], [20, 18], [21, 21]]) A.ok(!L.gueltig(21, s), s.join());
+  for (const s of [[7, 5], [6, 8], [9, 7]]) A.ok(L.gueltig(7, s), s.join());
+  for (const s of [[7, 6], [8, 5], [21, 10]]) A.ok(!L.gueltig(7, s), s.join());
 });
 test('nach dem letzten Spiel startet die nächste Runde, Löschen nimmt sie zurück', () => {
   const d = start(4, 2), r = L.aktuelleRunde(d);
@@ -60,4 +60,26 @@ test('Tabelle', () => {
   A.equal(t.length, 4); A.deepEqual([t[0].w, t[0].d, t[3].w, t[3].d], [1, 6, 0, -6]);
   A.equal(L.tabelle(L.spiele(d), [], true).length, 2);
   L.pruefen(JSON.parse(JSON.stringify(d)));
+});
+test('Punktzahl einstellbar, alte Ergebnisse bleiben gültig', () => {
+  const d = start(4, 2), ids = d.now.ids, rid = L.aktuelleRunde(d).id;
+  L.anwenden(d, { t: 'ergebnis', rid, i: 0, s: [21, 10], at: T0 });
+  L.anwenden(d, { t: 'jetzt', mode: 2, ids, ziel: 11, at: T0 });
+  A.equal(L.aktuelleRunde(d).id, rid); A.equal(L.zielVon(d, 2), 11); A.equal(L.zielVon(d, 1), 7);
+  L.anwenden(d, { t: 'ergebnis', rid, i: 1, s: [11, 9], z: 11, at: T0 });
+  A.throws(() => L.anwenden(d, { t: 'ergebnis', rid, i: 2, s: [11, 10], z: 11, at: T0 }), /nicht möglich/);
+  A.throws(() => L.anwenden(d, { t: 'jetzt', mode: 2, ids, ziel: 0, at: T0 }), /Punktzahl/);
+  L.pruefen(JSON.parse(JSON.stringify(d)));
+});
+test('abbrechen: Ergebnisse bleiben, danach neue Runde, Abbruch zurücknehmbar', () => {
+  const d = start(3, 1), ids = d.now.ids, rid = L.aktuelleRunde(d).id;
+  A.equal(L.aktuelleRunde(d).games.length, 3);
+  L.anwenden(d, { t: 'ergebnis', rid, i: 0, s: [7, 3], z: 7, at: T0 });
+  L.anwenden(d, { t: 'abbrechen', rid, at: T0 });
+  A.equal(L.aktuelleRunde(d), null); A.equal(L.spiele(d).length, 1);
+  L.anwenden(d, { t: 'weiter', rid }); A.equal(L.aktuelleRunde(d).id, rid);
+  L.anwenden(d, { t: 'abbrechen', rid, at: T0 });
+  L.anwenden(d, { t: 'ergebnis', rid, i: 0, s: [7, 2], z: 7, alt: [7, 3], at: T0 }); A.equal(d.rounds.length, 1);
+  L.anwenden(d, { t: 'jetzt', mode: 1, ids, at: T0 }); A.equal(L.aktuelleRunde(d).n, 2);
+  L.anwenden(d, { t: 'abbrechen', rid: L.aktuelleRunde(d).id, at: T0 }); A.equal(d.rounds.length, 1);
 });

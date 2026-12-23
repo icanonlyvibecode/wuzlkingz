@@ -135,7 +135,8 @@ function planListe(x) {
   const letzte = x.r.games.map((g, i) => i).filter(i => x.r.games[i].s).sort((p, q) => x.r.games[p].at < x.r.games[q].at ? 1 : -1).slice(0, 3);
   return `<section class="plan">${off.length ? `<h2>Danach</h2><ol class="liste">${alle.map(i => zeile(x.r, i)).join('')}</ol>` : '<h2>Letztes Spiel der Runde</h2><p>Danach beginnt automatisch eine neue Runde.</p>'}
     ${off.length > 5 ? `<button class="link" data-act="allePlan">${S.allePlan ? 'Weniger zeigen' : `Alle ${off.length} offenen Spiele zeigen`}</button>` : ''}
-    ${letzte.length ? `<h2>Zuletzt gespielt</h2><ol class="liste">${letzte.map(i => zeile(x.r, i)).join('')}</ol>` : ''}</section>`;
+    ${letzte.length ? `<h2>Zuletzt gespielt</h2><ol class="liste">${letzte.map(i => zeile(x.r, i)).join('')}</ol>` : ''}
+    <div class="ende"><p>Gespielt wird bis <b>${zielVon(S.daten, x.r.mode)}</b>. <button class="link" data-act="wer">Punktzahl ändern</button></p><button class="btn weg" data-act="abbruch">Turnier abbrechen</button></div></section>`;
 }
 function matrix(r) {
   const M = paarStand(r), n = r.players.length;
@@ -176,20 +177,22 @@ function beitreten(text) {
 /* Auswahl der Mitspieler */
 function werForm() {
   const w = S.wahl || (S.wahl = S.daten.now ? clone(S.daten.now) : { mode: 2, ids: S.daten.players.filter(p => !p.off).map(p => p.id) });
-  const R = REGELN[w.mode], n = w.ids.length, geht = n >= R.min && n <= R.max;
+  const R = REGELN[w.mode], n = w.ids.length, geht = n >= R.min && n <= R.max, Z = w.ziel || zielVon(S.daten, w.mode), einzel = w.mode === 2 && (n === 2 || n === 3);
   return `<div class="wer-form">${seg('wModus', [[2, '2 gegen 2'], [1, '1 gegen 1']], w.mode)}
     <div class="chips">${S.daten.players.filter(p => !p.off).map(p => `<button class="chip" data-act="wSpieler" data-id="${esc(p.id)}" aria-pressed="${w.ids.includes(p.id)}">${esc(p.name)}</button>`).join('')}</div>
     <form class="neu" data-form="spielerNeu"><label for="neuName">Spieler hinzufügen</label><div><input id="neuName" maxlength="16" autocomplete="off" enterkeyhint="done" placeholder="Name"><button class="btn">Hinzufügen</button></div></form>
-    <p class="info">${geht ? `${n} Spieler, ${mehr(begegnungen(w.mode, n).length, 'Spiel', 'Spiele')} pro Runde. Gespielt wird bis ${R.ziel}, mit 2 Punkten Abstand.` : n < R.min ? `Noch ${R.min - n} Spieler auswählen (mindestens ${R.min}).` : `Höchstens ${R.max} Spieler.`}</p>
-    <button class="btn haupt" data-act="wStart" ${geht ? '' : 'disabled'}>Los geht’s</button></div>`;
+    <div class="ziel"><b id="zielT">Gespielt bis</b><div class="zahl" role="group" aria-labelledby="zielT"><button class="btn" data-act="wZiel" data-n="${Z - 1}" aria-label="Ein Punkt weniger" ${Z <= ZIEL_MIN ? 'disabled' : ''}>−</button><strong>${Z}</strong><button class="btn" data-act="wZiel" data-n="${Z + 1}" aria-label="Ein Punkt mehr" ${Z >= ZIEL_MAX ? 'disabled' : ''}>+</button></div>
+      <div class="seg">${[7, 11, 15, 21].map(p => `<button data-act="wZiel" data-n="${p}" aria-pressed="${p === Z}">${p}</button>`).join('')}</div></div>
+    <p class="info">${einzel ? `Für 2 gegen 2 braucht ihr 4 Spieler. Zu ${n === 2 ? 'zweit' : 'dritt'} könnt ihr 1 gegen 1 spielen.` : geht ? `${n} Spieler, ${mehr(begegnungen(w.mode, n).length, 'Spiel', 'Spiele')} pro Runde. Gewonnen ist mit ${Z} Punkten und 2 Punkten Abstand.` : n < R.min ? `Noch ${R.min - n} Spieler auswählen (mindestens ${R.min}).` : `Höchstens ${R.max} Spieler.`}</p>
+    ${einzel ? '<button class="btn haupt" data-act="wModus" data-k="1">Auf 1 gegen 1 umstellen</button>' : `<button class="btn haupt" data-act="wStart" ${geht ? '' : 'disabled'}>Los geht’s</button>`}</div>`;
 }
-const werNeu = () => { if ($('sheet').open) sheet(`<h2>Wer spielt?</h2>${werForm()}<p class="klein">Jede Zusammensetzung hat ihre eigene Runde. Fehlt heute jemand, geht die alte Runde weiter, wenn wieder alle da sind.</p>`); else zeichnen(); };
+const werNeu = () => { if ($('sheet').open) sheet(`<h2>Spieler und Punkte</h2>${werForm()}<p class="klein">Eine neue Punktzahl gilt für die nächsten Spiele, eingetragene Ergebnisse bleiben. Jede Zusammensetzung hat ihre eigene Runde. Fehlt heute jemand, geht die alte Runde weiter, wenn wieder alle da sind.</p>`); else zeichnen(); };
 
 /* ================= Ergebnis eintragen ================= */
 function zeigeEingabe() {
   const e = S.eingabe, r = S.daten.rounds.find(x => x.id === e.rid), g = r.games[e.i], ids = { a: g.a.map(x => r.players[x]), b: g.b.map(x => r.players[x]) };
-  const v = e.w === 'a' ? 'b' : 'a', Z = REGELN[r.mode].ziel, knopf = n => `<button data-act="punkte" data-n="${n}" aria-pressed="${e.n === n}">${n}</button>`;
-  const lang = e.lang || (e.n >= Z - 1), von = (a, b) => Array.from({ length: b - a }, (_, i) => knopf(a + i)).join(''), ok = e.n != null, sp = ok ? siegerPunkte(r.mode, e.n) : Z;
+  const v = e.w === 'a' ? 'b' : 'a', Z = e.z, knopf = n => `<button data-act="punkte" data-n="${n}" aria-pressed="${e.n === n}">${n}</button>`;
+  const lang = e.lang || (e.n >= Z - 1), von = (a, b) => Array.from({ length: b - a }, (_, i) => knopf(a + i)).join(''), ok = e.n != null, sp = ok ? siegerPunkte(Z, e.n) : Z;
   const zahl = w => w === e.w ? sp : ok ? e.n : '?';
   sheet(`<div class="erg-tafel">${['a', 'b'].map(w => `<div class="${w}${w === e.w ? ' gew' : ''}"><span>${team(ids[w])}</span><strong>${zahl(w)}</strong><small>${w === e.w ? 'Sieger' : '&nbsp;'}</small></div>`).join('')}</div>
     <button class="link" data-act="tausch">Sieger tauschen</button>
@@ -238,30 +241,48 @@ function zeichnen() {
   $('app').innerHTML = (S.art === 'cloud' && (!S.online || wartend().length) ? `<p class="hinweis">${S.online ? 'Wird übertragen …' : 'Offline. Einträge werden später übertragen.'}</p>` : '') + TABS.find(t => t[0] === S.tab)[2]();
   $('nav').innerHTML = TABS.map(([k, l]) => `<button data-act="tab" data-k="${k}" ${k === S.tab ? 'aria-current="page"' : ''}>${l}</button>`).join('');
 }
-const eingabe = (rid, i, w, n) => { S.eingabe = { rid, i, w, n }; zeigeEingabe(); };
+const eingabe = (rid, i, w, n, z) => { S.eingabe = { rid, i, w, n, z }; zeigeEingabe(); };
+function abschluss(r, titel, knoepfe) {
+  const T = tabelle(spiele(S.daten, { rid: r.id }), r.players), top = T.filter(t => t.g && t.w / t.g === T[0].w / T[0].g && t.d / t.g === T[0].d / T[0].g);
+  sheet(`<div class="fertig">${ball}<h2>${titel}</h2><p>${team(top.map(t => t.ids[0]))} ${top.length > 1 ? 'liegen' : 'liegt'} vorne.</p><ol>${T.map(t => `<li><b>${esc(name(t.ids[0]))}</b><span>${mehr(t.w, 'Sieg', 'Siege')} in ${mehr(t.g, 'Spiel', 'Spielen')}, ${plus(t.d)}</span></li>`).join('')}</ol>${knoepfe}</div>`);
+}
 const aktionen = {
   tab(b) { S.tab = b.dataset.k; S.umb = S.weg = null; zeichnen(); scrollTo(0, 0); },
   modus(b) { const m = +b.dataset.k, n = S.daten.now; if (m === n.mode) return; S.pick = null; S.allePlan = false;
     const R = REGELN[m]; if (n.ids.length < R.min) { S.wahl = { mode: m, ids: [...n.ids] }; return sheet(''), werNeu(); }
     if (aendern({ t: 'jetzt', mode: m, ids: n.ids })) S.filter.mode = m; },
   wer() { S.wahl = null; sheet(''); werNeu(); },
-  wModus(b) { S.wahl.mode = +b.dataset.k; werNeu(); },
+  wModus(b) { S.wahl.mode = +b.dataset.k; delete S.wahl.ziel; werNeu(); },
+  wZiel(b) { S.wahl.ziel = +b.dataset.n; werNeu(); },
   wSpieler(b) { const w = S.wahl, i = w.ids.indexOf(b.dataset.id); i < 0 ? w.ids.push(b.dataset.id) : w.ids.splice(i, 1); werNeu(); },
-  wStart() { const w = S.wahl; if (aendern({ t: 'jetzt', mode: w.mode, ids: w.ids })) { S.filter.mode = w.mode; S.wahl = S.pick = null; S.allePlan = false; if ($('sheet').open) zu(); zeichnen(); scrollTo(0, 0); } },
+  wStart() { const w = S.wahl; if (aendern({ t: 'jetzt', mode: w.mode, ids: w.ids, ziel: w.ziel || zielVon(S.daten, w.mode) })) { S.filter.mode = w.mode; S.wahl = S.pick = null; S.allePlan = false; if ($('sheet').open) zu(); zeichnen(); scrollTo(0, 0); } },
+  abbruch() {
+    const x = dran();
+    S.ab = x.r.id;
+    sheet(`<h2>Turnier abbrechen?</h2><p>${x.fertig ? `${mehr(x.fertig, 'Ergebnis bleibt', 'Ergebnisse bleiben')} in Tabelle und Verlauf. Die ${x.r.games.length - x.fertig === 1 ? 'eine offene Partie entfällt' : `${x.r.games.length - x.fertig} offenen Spiele entfallen`}.` : 'Es ist noch kein Ergebnis eingetragen.'}</p><p>Wollt ihr ein andermal weiterspielen? Dann brich nicht ab, die Runde bleibt gespeichert.</p><div class="fuss"><button class="btn" data-act="zu">Weiterspielen</button><button class="btn haupt" data-act="abbruchJa">Ja, abbrechen</button></div>`);
+  },
+  abbruchJa() {
+    const r = S.daten.rounds.find(x => x.id === S.ab); if (!r || !offen(r)) return zu();
+    if (!aendern({ t: 'abbrechen', rid: r.id })) return;
+    S.wahl = { mode: r.mode, ids: [...r.players] }; S.pick = null; S.allePlan = false; zeichnen(); scrollTo(0, 0);
+    if (!r.games.some(g => g.s)) { zu(); return toast('Turnier abgebrochen'); }
+    abschluss(r, 'Turnier beendet', '<button class="btn haupt" data-act="zu">Fertig</button><button class="link" data-act="weiter">Doch weiterspielen</button>');
+  },
+  weiter() { if (aendern({ t: 'weiter', rid: S.ab })) { S.wahl = null; zu(); } },
   allePlan() { S.allePlan = !S.allePlan; zeichnen(); },
   waehle(b) { S.pick = { rid: b.dataset.rid, i: +b.dataset.i }; zeichnen(); scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); },
-  sieger(b) { const x = dran(); eingabe(x.r.id, x.i, b.dataset.w, null); },
-  aendereSpiel(b) { const g = S.daten.rounds.find(r => r.id === b.dataset.rid).games[+b.dataset.i]; eingabe(b.dataset.rid, +b.dataset.i, g.s[0] > g.s[1] ? 'a' : 'b', Math.min(...g.s)); S.eingabe.alt = g.s; },
+  sieger(b) { const x = dran(); eingabe(x.r.id, x.i, b.dataset.w, null, zielVon(S.daten, x.r.mode)); },
+  aendereSpiel(b) { const r = S.daten.rounds.find(r => r.id === b.dataset.rid), g = r.games[+b.dataset.i]; eingabe(b.dataset.rid, +b.dataset.i, g.s[0] > g.s[1] ? 'a' : 'b', Math.min(...g.s), zielSpiel(r, g)); S.eingabe.alt = g.s; },
   punkte(b) { S.eingabe.n = +b.dataset.n; const y = $('sheet').scrollTop; zeigeEingabe(); $('sheet').scrollTop = y; },
   lang() { S.eingabe.lang = true; zeigeEingabe(); },
   tausch() { S.eingabe.w = S.eingabe.w === 'a' ? 'b' : 'a'; zeigeEingabe(); },
   speichern() {
-    const e = S.eingabe, r = S.daten.rounds.find(x => x.id === e.rid), sp = siegerPunkte(r.mode, e.n), vorher = offen(r);
-    if (!aendern({ t: 'ergebnis', rid: e.rid, i: e.i, s: e.w === 'a' ? [sp, e.n] : [e.n, sp], alt: e.alt })) return;
+    const e = S.eingabe, r = S.daten.rounds.find(x => x.id === e.rid), sp = siegerPunkte(e.z, e.n), vorher = offen(r);
+    if (!aendern({ t: 'ergebnis', rid: e.rid, i: e.i, s: e.w === 'a' ? [sp, e.n] : [e.n, sp], z: e.z, alt: e.alt })) return;
     S.pick = null; const neu = S.daten.rounds.find(x => x.id === e.rid);
     if (vorher && !offen(neu)) { // Runde fertig
-      const T = tabelle(spiele(S.daten, { rid: r.id }), r.players), top = T.filter(t => t.w === T[0].w && t.d === T[0].d); S.eingabe = null; S.allePlan = false;
-      return sheet(`<div class="fertig">${ball}<h2>Runde ${r.n} ist fertig</h2><p>${team(top.map(t => t.ids[0]))} ${top.length > 1 ? 'liegen' : 'liegt'} vorne.</p><ol>${T.map(t => `<li><b>${esc(name(t.ids[0]))}</b><span>${mehr(t.w, 'Sieg', 'Siege')}, ${plus(t.d)}</span></li>`).join('')}</ol><button class="btn haupt" data-act="zu">Runde ${r.n + 1} starten</button></div>`);
+      S.eingabe = null; S.allePlan = false;
+      return abschluss(r, `Runde ${r.n} ist fertig`, `<button class="btn haupt" data-act="zu">Runde ${r.n + 1} starten</button>`);
     }
     zu(); toast('Gespeichert'); if (S.tab === 'spiel') scrollTo(0, 0);
   },

@@ -7,11 +7,17 @@ const REGELN = {
 
 /* Man spielt bis zum Ziel mit 2 Punkten Abstand. Aus den Punkten des Verlierers
    folgen deshalb immer die Punkte des Siegers (17 -> 21, 20 -> 22, 23 -> 25). */
-const siegerPunkte = (modus, verlierer) => Math.max(REGELN[modus].ziel, verlierer + 2);
-function gueltig(modus, s) {
+const siegerPunkte = (ziel, verlierer) => Math.max(ziel, verlierer + 2);
+const ZIEL_MIN = 3, ZIEL_MAX = 50;
+const zielOk = z => Number.isInteger(z) && z >= ZIEL_MIN && z <= ZIEL_MAX;
+/* Eingestellte Punktzahl der Gruppe, sonst der Standard */
+const zielVon = (d, modus) => d.ziel && zielOk(d.ziel[modus]) ? d.ziel[modus] : REGELN[modus].ziel;
+/* Jedes Ergebnis merkt sich in g.z, bis wohin gespielt wurde. Ältere Ergebnisse ohne z: Standard. */
+const zielSpiel = (r, g) => g.z || REGELN[r.mode].ziel;
+function gueltig(ziel, s) {
   if (!Array.isArray(s) || s.length !== 2 || !s.every(x => Number.isInteger(x) && x >= 0)) return false;
   const lo = Math.min(...s), hi = Math.max(...s);
-  return hi === siegerPunkte(modus, lo);
+  return hi === siegerPunkte(ziel, lo);
 }
 
 /* Alle Begegnungen für n Spieler (Zahlen = Platz in der Spielerliste der Runde). */
@@ -58,14 +64,14 @@ function pruefen(d) {
   for (const r of d.rounds) {
     const n = (r.players || []).length;
     if (!REGELN[r.mode] || !r.players.every(id => ids.has(id)) || !Array.isArray(r.games) ||
-      !r.games.every(g => [g.a, g.b].every(t => Array.isArray(t) && t.length === r.mode && t.every(i => Number.isInteger(i) && i >= 0 && i < n)) && (!g.s || gueltig(r.mode, g.s))))
+      !r.games.every(g => [g.a, g.b].every(t => Array.isArray(t) && t.length === r.mode && t.every(i => Number.isInteger(i) && i >= 0 && i < n)) && (!g.s || (g.z === undefined || zielOk(g.z)) && gueltig(zielSpiel(r, g), g.s))))
       throw new Error('Die Daten sind beschädigt.');
   }
   d.rev = d.rev || 0;
   return d;
 }
 const gruppe = (mode, ids) => mode + ':' + [...ids].sort().join('.');
-const offen = r => r.games.some(g => !g.s);
+const offen = r => !r.ende && r.games.some(g => !g.s); // ende: vorzeitig abgebrochen
 const rundenVon = (d, mode, ids) => d.rounds.filter(r => r.group === gruppe(mode, ids)).sort((x, y) => x.n - y.n);
 /* Jede Spielergruppe hat ihre eigene Runde. Fehlt heute jemand, läuft eine andere Runde,
    und die alte geht weiter, sobald dieselben Leute wieder da sind. */
@@ -109,24 +115,40 @@ function anwenden(d, op) {
       const R = REGELN[op.mode], ids = [...new Set(op.ids)];
       if (!ids.every(P)) throw new Error('Ein Spieler wurde inzwischen gelöscht.');
       if (ids.length < R.min || ids.length > R.max) throw new Error(`${R.name} geht mit ${R.min} bis ${R.max} Spielern.`);
+      if (op.ziel !== undefined) {
+        if (!zielOk(op.ziel)) throw new Error(`Die Punktzahl muss zwischen ${ZIEL_MIN} und ${ZIEL_MAX} liegen.`);
+        d.ziel = { ...d.ziel, [op.mode]: op.ziel };
+      }
       d.now = { mode: op.mode, ids: ids.sort() };
       rundeSichern(d, op.mode, ids, op.at); return;
     }
+    case 'abbrechen': {
+      const r = d.rounds.find(x => x.id === op.rid);
+      if (!r || !offen(r)) return;
+      if (r.games.some(g => g.s)) r.ende = op.at; else d.rounds = d.rounds.filter(x => x !== r);
+      if (d.now && gruppe(d.now.mode, d.now.ids) === r.group) d.now = null;
+      return;
+    }
+    case 'weiter': { // Abbruch zurücknehmen
+      const r = d.rounds.find(x => x.id === op.rid);
+      if (!r) throw new Error('Diese Runde gibt es nicht mehr.');
+      delete r.ende; d.now = { mode: r.mode, ids: [...r.players].sort() }; return;
+    }
     case 'ergebnis': {
-      const [r, g] = spiel();
-      if (!gueltig(r.mode, op.s)) throw new Error('Dieses Ergebnis ist nicht möglich.');
+      const [r, g] = spiel(), z = op.z === undefined ? REGELN[r.mode].ziel : op.z;
+      if (!zielOk(z) || !gueltig(z, op.s)) throw new Error('Dieses Ergebnis ist nicht möglich.');
       if (String(g.s || '') !== String(op.alt || '') && String(g.s) !== String(op.s))
         throw new Error('Jemand anderes hat dieses Spiel schon eingetragen.');
       if (!g.s) g.at = op.at;
-      g.s = [...op.s];
-      rundeSichern(d, r.mode, r.players, op.at); return;
+      g.s = [...op.s]; g.z = z;
+      if (!r.ende) rundeSichern(d, r.mode, r.players, op.at); return;
     }
     case 'ergebnisWeg': {
       const [r, g] = spiel();
-      delete g.s; delete g.at;
+      delete g.s; delete g.at; delete g.z;
       d.rounds = d.rounds.filter(x => !(x.group === r.group && x.n > r.n && !x.games.some(y => y.s))); return;
     }
-    case 'alles': { const neu = pruefen(JSON.parse(JSON.stringify(op.d))); d.players = neu.players; d.rounds = neu.rounds; d.now = neu.now || null; return; }
+    case 'alles': { const neu = pruefen(JSON.parse(JSON.stringify(op.d))); d.players = neu.players; d.rounds = neu.rounds; d.now = neu.now || null; d.ziel = neu.ziel; return; }
   }
 }
 
@@ -139,7 +161,7 @@ function spiele(d, f = {}) {
   }
   return out.sort((x, y) => x.at < y.at ? 1 : x.at > y.at ? -1 : y.i - x.i);
 }
-const rang = (x, y) => y.w / (y.g || 1) - x.w / (x.g || 1) || y.d / (y.g || 1) - x.d / (x.g || 1) || y.g - x.g;
+const rang = (x, y) => !x.g - !y.g || y.w / (y.g || 1) - x.w / (x.g || 1) || y.d / (y.g || 1) - x.d / (x.g || 1) || y.g - x.g;
 function tabelle(liste, ids = [], paare = false) {
   const T = {}; const z = k => T[k.join('+')] || (T[k.join('+')] = { ids: k, g: 0, w: 0, d: 0 });
   ids.forEach(id => z([id]));
@@ -155,4 +177,4 @@ function paarStand(r) {
   }
   return M;
 }
-if (typeof module !== 'undefined') module.exports = { REGELN, siegerPunkte, gueltig, begegnungen, spielplan, leer, pruefen, gruppe, aktuelleRunde, anwenden, spiele, tabelle, paarStand };
+if (typeof module !== 'undefined') module.exports = { REGELN, zielVon, siegerPunkte, gueltig, begegnungen, spielplan, leer, pruefen, gruppe, aktuelleRunde, anwenden, spiele, tabelle, paarStand };
