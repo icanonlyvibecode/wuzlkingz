@@ -1,0 +1,134 @@
+/* Vice Gym: Neon bei Nacht. Die Szene ist laut, alles andere ruhig. */
+@font-face { font-family: Figtree; src: url(fonts/figtree-latin-wght-normal.woff2) format('woff2'); font-weight: 300 900; font-display: swap }
+@font-face { font-family: 'Big Shoulders Display'; src: url(fonts/big-shoulders-display-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap }
+@font-face { font-family: Yellowtail; src: url(fonts/yellowtail-latin-400-normal.woff2) format('woff2'); font-display: swap }
+:root {
+  --nacht: #140b27; --flaeche: #1d1233; --hoch: #2a1b47; --linie: #44316b; --text: #fbf5ff; --leise: #c5b7de;
+  --train: #ff4f8b; --cardio: #22a7b8; --med: #d98a1c; --sonne: #ffb457; --dunkel: #1a0b24; --rot: #ff8d8d; --gut: #7be0a6;
+  --unten: env(safe-area-inset-bottom, 0px); --oben: env(safe-area-inset-top, 0px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0 }
+html { background: var(--nacht); -webkit-text-size-adjust: 100% }
+body { font: 400 16px/1.45 Figtree, system-ui, sans-serif; color: var(--text); background: var(--nacht); min-height: 100dvh; padding-bottom: calc(84px + var(--unten)); overflow-x: hidden; -webkit-tap-highlight-color: transparent }
+body.voll { padding-bottom: calc(24px + var(--unten)) } body.voll #nav { display: none }
+button, input, select, textarea { font: inherit; color: inherit }
+button { cursor: pointer; background: none; border: 0; text-align: inherit; touch-action: manipulation }
+button:disabled { opacity: .4; cursor: default }
+:focus-visible { outline: 3px solid var(--sonne); outline-offset: 2px }
+h1, h2, h3, .zahl, .anzeige { font-family: 'Big Shoulders Display', Figtree, sans-serif; font-weight: 800; line-height: 1.05; letter-spacing: .01em }
+h1 { font-size: 2.3rem } h2 { font-size: 1.55rem } h3 { font-size: 1.2rem }
+p { text-wrap: pretty } .leise { color: var(--leise) } .klein { font-size: .875rem; color: var(--leise) }
+.schrift { font-family: Yellowtail, cursive; font-weight: 400; letter-spacing: 0; line-height: 1 }
+ul, ol { list-style: none; padding: 0 }
+svg { display: block }
+.k-train { --f: var(--train) } .k-cardio { --f: var(--cardio) } .k-med { --f: var(--med) } .k-kg { --f: var(--leise) }
+
+/* Startseite: Szene mit Anzeige wie im Spiel */
+.buehne { position: relative; max-width: 640px; margin: 0 auto; height: min(66dvh, 590px); min-height: 460px; overflow: hidden; background: #2b1055; isolation: isolate }
+.buehne > .szene { position: absolute; inset: 0 0 112px; width: 100%; height: calc(100% - 112px) }
+.buehne::after { content: ''; position: absolute; inset: auto 0 0; height: 190px; background: linear-gradient(transparent, var(--nacht) 62%); z-index: 1 }
+.hud { position: absolute; z-index: 2; top: calc(12px + var(--oben)); left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; text-shadow: 0 1px 3px #12062a, 0 0 10px #12062a88 }
+.hud .lvl { display: grid; gap: 4px; min-width: 116px } .hud .lvl b { font-size: 1.7rem; line-height: 1 } .hud .lvl span { font-size: .85rem; font-weight: 600 }
+.xpb { height: 6px; background: #12062a99; border-radius: 3px; overflow: hidden } .xpb i { display: block; height: 100%; background: var(--sonne); border-radius: 3px }
+.hud .ges { text-align: right; font-size: .85rem; font-weight: 600; padding: 0 } .sterne { display: flex; gap: 2px; justify-content: flex-end; margin-bottom: 3px }
+.sterne svg { width: 24px; height: 24px; fill: #12062a88; stroke: #fff; stroke-width: 1.4; stroke-linejoin: round } .sterne svg.an { fill: #fff } .sterne.heiss svg.an { animation: blink 1.1s steps(2, jump-none) 4 }
+@keyframes blink { from { opacity: 1 } to { opacity: .35 } }
+.werte { position: absolute; z-index: 2; left: 16px; right: 16px; bottom: 0; display: grid; gap: 9px; background: #160b2cd9; border: 1px solid var(--linie); border-radius: 8px; padding: 13px 14px; max-width: 608px; margin: 0 auto }
+.wert { display: grid; grid-template-columns: 78px 1fr 30px; align-items: center; gap: 10px } .wert > span { font-weight: 600 } .wert b { font-family: 'Big Shoulders Display'; font-size: 1.25rem; font-weight: 800; text-align: right; line-height: 1 }
+.wert small { grid-column: 2 / 4; color: var(--leise); font-size: .8rem; margin-top: -7px }
+.balken { position: relative; height: 12px; border-radius: 2px; background: color-mix(in srgb, var(--f) 24%, #160b2c); overflow: hidden }
+.balken i { position: absolute; inset: 0 auto 0 0; background: var(--f); width: calc(var(--v) * 1%); transition: width .9s cubic-bezier(.2, .8, .2, 1) .35s } .balken u { position: absolute; inset: 0 auto 0 0; width: calc(var(--v) * 1%); background: #fff; opacity: .75 }
+.balken::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), #160b2c calc(10% - 2px) 10%) }
+
+.seite { max-width: 640px; margin: 0 auto; padding: 16px; display: grid; gap: 26px } .seite > section { display: grid; gap: 12px; min-width: 0 }
+.kopf { padding-top: calc(10px + var(--oben)); display: flex; align-items: end; justify-content: space-between; gap: 12px }
+.zeile2 { display: flex; justify-content: space-between; align-items: baseline; gap: 12px }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 18px; border: 1.5px solid var(--linie); border-radius: 8px; background: var(--hoch); font-weight: 650; text-align: center }
+.btn.haupt { background: var(--sonne); color: var(--dunkel); border-color: var(--sonne); font-weight: 750 } .btn:active { transform: translateY(1px) } .btn.breit { width: 100% } .btn.rot { color: var(--rot) }
+.link { padding: 10px 0; font-weight: 650; color: var(--sonne); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px } .link.rot { color: var(--rot) }
+.reihe { display: flex; flex-wrap: wrap; gap: 10px } .reihe > .btn { flex: 1 1 130px }
+
+.naechste { display: flex; align-items: center; gap: 14px; border-left: 5px solid var(--f, var(--gut)); background: var(--flaeche); border-radius: 4px 8px 8px 4px; padding: 14px } .naechste div { flex: 1; min-width: 0 } .naechste h2 { margin-bottom: 3px }
+.hinweis { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: 14px; display: grid; gap: 10px; justify-items: start }
+
+.ziele { display: grid; gap: 2px } .ziele li { display: grid; grid-template-columns: 24px 96px 1fr auto; align-items: center; gap: 10px; min-height: 46px; border-bottom: 1px solid #2e1f4d } .ziele li:last-child { border: 0 }
+.ziele svg, .ic { width: 24px; height: 24px; color: var(--f) } .ziele b { font-weight: 650 }
+.pips { display: flex; flex-wrap: wrap; gap: 5px } .pips i { width: 19px; height: 19px; border-radius: 4px; border: 2px solid var(--f); display: grid; place-items: center } .pips i.v { background: var(--f) } .pips i.bonus { border-style: dashed; opacity: .8 } .pips i.bonus.v { opacity: 1; border-style: solid }
+.pips svg { width: 13px; height: 13px; color: var(--dunkel) }
+.mission { display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; align-items: center; min-height: 46px; padding: 6px 0; border-bottom: 1px solid #2e1f4d } .mission:last-child { border: 0 } .mission.ok { color: var(--leise) } .mission .ic { color: var(--linie) } .mission.ok .ic { color: var(--gut) }
+.mission b { font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums }
+
+/* Navigation */
+#nav { position: fixed; z-index: 10; inset: auto 0 0; background: #1a0f30f5; border-top: 1px solid var(--linie); padding: 6px max(8px, calc(50% - 312px)) calc(6px + var(--unten)); display: grid; grid-template-columns: repeat(5, 1fr); align-items: center }
+#nav:empty { display: none }
+#nav button { display: grid; justify-items: center; gap: 2px; font-size: .75rem; font-weight: 600; color: var(--leise); min-height: 52px; align-content: center; border-radius: 8px } #nav svg { width: 25px; height: 25px }
+#nav [aria-current] { color: var(--text) } #nav [aria-current] svg { color: var(--sonne) }
+#nav .plus { background: var(--sonne); color: var(--dunkel); width: 58px; height: 58px; border-radius: 50%; margin: -22px auto 0; box-shadow: 0 0 0 5px var(--nacht) } #nav .plus svg { width: 30px; height: 30px }
+
+/* Eingabeblatt */
+dialog { color: inherit; border: 0; padding: 0; background: none }
+#sheet { position: fixed; inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 640px; max-height: calc(100dvh - 28px - var(--oben)); overflow-y: auto; overscroll-behavior: contain; background: var(--flaeche); border-radius: 14px 14px 0 0; border-top: 3px solid var(--sonne) }
+#sheet::backdrop { background: #0a0416c7 } .blatt { padding: 20px 16px calc(20px + var(--unten)); display: grid; gap: 16px } .blatt > * { min-width: 0 } .blatt:focus, .fi:focus { outline: none }
+#sheet[open] { animation: hoch .22s cubic-bezier(.2, .8, .2, 1) } @keyframes hoch { from { transform: translateY(40px); opacity: .3 } }
+.fuss { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px }
+form, .form { display: grid; gap: 14px } .feld { display: grid; gap: 6px; min-width: 0 } .feld > label, .feld > b, legend { font-weight: 650; font-size: .95rem; padding: 0 } fieldset { border: 0; padding: 0; min-width: 0 }
+input:not([type=checkbox]):not([type=file]), select, textarea { width: 100%; min-width: 0; min-height: 48px; background: var(--nacht); border: 1.5px solid var(--linie); border-radius: 8px; padding: 10px 12px; font-size: 1.05rem; appearance: none } textarea { min-height: 74px; resize: vertical }
+input::placeholder, textarea::placeholder { color: #a897c6 }
+input:focus-visible, textarea:focus-visible { outline-offset: 0 }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px } .haken { display: flex; gap: 10px; align-items: center; min-height: 44px } .haken input { width: 22px; height: 22px; accent-color: var(--sonne); flex: none }
+.chips { display: flex; flex-wrap: wrap; gap: 8px } .chip { min-height: 44px; padding: 6px 14px; border: 1.5px solid var(--linie); border-radius: 8px; font-weight: 600 } .chip[aria-pressed=true] { background: var(--sonne); color: var(--dunkel); border-color: var(--sonne) }
+.gefuehl { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px } .gefuehl button { min-height: 58px; border: 1.5px solid var(--linie); border-radius: 8px; font-size: .75rem; font-weight: 600; text-align: center; display: grid; align-content: center; justify-items: center; padding: 2px } .gefuehl b { font: 800 1.2rem 'Big Shoulders Display' } .gefuehl [aria-pressed=true] { background: var(--sonne); color: var(--dunkel); border-color: var(--sonne) }
+.wahl { display: grid; gap: 10px } .wahl button { display: grid; grid-template-columns: 34px 1fr; gap: 0 14px; align-items: center; padding: 14px; border-radius: 8px; background: var(--hoch); border-left: 5px solid var(--f) } .wahl svg { width: 32px; height: 32px; color: var(--f); grid-row: span 2 } .wahl span { color: var(--leise); font-size: .9rem }
+.stufen { display: grid; grid-template-columns: 24px 1fr; gap: 6px 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid #2e1f4d } .stufen > div { grid-column: 1 / 3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+.schritt { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; text-align: center; border: 1.5px solid var(--linie); border-radius: 8px; background: var(--nacht) } .schritt button { min-height: 46px; text-align: center; font-size: 1.4rem; font-weight: 600 } .schritt b { font: 800 1.35rem/1 'Big Shoulders Display' } .schritt small { display: block; font: 500 .75rem/1.2 Figtree; color: var(--leise) }
+
+/* Laufendes Training */
+.tkopf { position: sticky; top: 0; z-index: 5; background: var(--nacht); border-bottom: 1px solid var(--linie); padding: calc(10px + var(--oben)) 16px 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px } .tkopf h1 { font-size: 1.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .tkopf > div { min-width: 0 } .tkopf .btn { flex: none; padding: 8px 14px } .tkopf .zahl { font-size: 1.1rem; color: var(--leise); font-variant-numeric: tabular-nums }
+.ueb { background: var(--flaeche); border-radius: 8px; padding: 14px 12px; display: grid; gap: 8px } .ueb header { display: flex; justify-content: space-between; gap: 8px; align-items: start } .ueb header .link { padding: 4px 0; font-size: .9rem; flex: none }
+.satz { display: grid; grid-template-columns: 26px 1fr 1fr 52px; gap: 8px; align-items: center } .satz.kopfz { font-size: .8rem; color: var(--leise); font-weight: 600 } .satz.t { grid-template-columns: 26px 1fr 52px } .satz > b { text-align: center; font: 800 1.1rem 'Big Shoulders Display' } .satz input { text-align: center; font-weight: 650; padding: 8px 4px }
+.satz .hak { min-height: 48px; border: 2px solid var(--linie); border-radius: 8px; display: grid; place-items: center; color: var(--linie) } .satz .hak svg { width: 24px; height: 24px } .satz.fertig .hak { background: var(--train); border-color: var(--train); color: var(--dunkel) } .satz.fertig input { border-color: transparent; background: var(--hoch) }
+#rast { position: fixed; z-index: 20; inset: auto 12px calc(12px + var(--unten)); max-width: 616px; margin: 0 auto; background: var(--hoch); border: 1.5px solid var(--sonne); border-radius: 10px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; overflow: hidden } #rast[hidden] { display: none } #rast .zahl { font-size: 1.7rem; min-width: 74px; font-variant-numeric: tabular-nums } #rast span { flex: 1; font-weight: 600 } #rast i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--sonne); width: 100%; transform-origin: left }
+body:not(.voll) #rast { bottom: calc(92px + var(--unten)) }
+.plist li button, .plist li > div { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; padding: 8px 0; border-bottom: 1px solid #2e1f4d } .plist small { color: var(--leise); display: block } .plist b { font-weight: 600 } .plist svg { width: 22px; height: 22px; flex: none; color: var(--leise) }
+
+/* Verlauf */
+.kal { display: grid; grid-template-columns: repeat(7, 1fr) 22px; gap: 4px } .kal > span { text-align: center; font-size: .8rem; color: var(--leise); font-weight: 600 } .kal button { aspect-ratio: 1; max-height: 56px; width: 100%; border-radius: 6px; background: var(--flaeche); display: grid; align-content: center; justify-items: center; gap: 4px; font-weight: 600; font-size: .95rem; padding: 0 } .kal button.heute { box-shadow: inset 0 0 0 2px var(--sonne) } .kal button[aria-pressed=true] { background: var(--linie) } .kal button:disabled { opacity: .35 } .kal button.ruh { background: repeating-linear-gradient(135deg, var(--flaeche) 0 5px, var(--hoch) 5px 9px) }
+.pkt { display: flex; gap: 3px; height: 7px } .pkt i { width: 7px; height: 7px; border-radius: 50%; background: var(--f) } .kal .wst { display: grid; place-items: center } .wst svg { width: 18px; height: 18px; fill: var(--sonne) }
+.legende { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .875rem; color: var(--leise) } .legende span { display: inline-flex; align-items: center; gap: 6px } .legende i { width: 10px; height: 10px; border-radius: 3px; background: var(--f) }
+.eintrag { width: 100%; display: grid; grid-template-columns: 26px 1fr auto; gap: 2px 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid #2e1f4d } .eintrag > .ic { grid-row: span 2 } .eintrag b { font-weight: 650 } .eintrag small { color: var(--leise); grid-column: 2 / 4; font-size: .875rem } .eintrag .rk { color: var(--sonne); font-weight: 650 }
+
+/* Fortschritt */
+.diag { position: relative } .diag svg { width: 100%; height: auto; overflow: visible } .diag text { font: 500 11px Figtree; fill: var(--leise) } .diag .wt { fill: var(--text); font-weight: 700; font-size: 12px } .diag .gl { stroke: #3a2860; stroke-width: 1 } .diag [data-tipp] { fill: transparent; outline-offset: -2px } .diag [data-tipp]:hover, .diag [data-tipp]:focus { fill: #ffffff14 }
+#tipp { position: fixed; z-index: 60; pointer-events: none; background: #fbf5ff; color: #1a0b24; border-radius: 6px; padding: 7px 10px; font-size: .85rem; font-weight: 600; max-width: 230px; white-space: pre-line; opacity: 0 } #tipp.an { opacity: 1 }
+details summary { cursor: pointer; font-weight: 600; color: var(--leise); padding: 8px 0; font-size: .9rem } table { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums } th { text-align: left; color: var(--leise); font-weight: 600 } th, td { padding: 6px 8px 6px 0; border-bottom: 1px solid #2e1f4d }
+.lvlk { display: grid; gap: 8px } .lvlk .zahl { font-size: 3.4rem; line-height: .9 } .lvlk .xpb { height: 10px; background: var(--hoch) }
+.zahlen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px } .zahlen b { font: 800 1.8rem/1 'Big Shoulders Display'; display: block } .zahlen span { font-size: .85rem; color: var(--leise) }
+.mus { display: grid; grid-template-columns: 84px 1fr 30px; gap: 8px 10px; align-items: center } .mus i { display: block; height: 14px; background: var(--train); border-radius: 0 4px 4px 0; min-width: 2px } .mus b { font-weight: 650; text-align: right }
+.erf { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px } .erf li { background: var(--flaeche); border-radius: 8px; padding: 12px; display: grid; gap: 5px; align-content: start; color: var(--leise); font-size: .875rem } .erf h3 { color: var(--leise) } .erf li.ok { background: var(--hoch); box-shadow: inset 0 3px var(--sonne) } .erf li.ok h3 { color: var(--text) } .erf .xpb { margin-top: 3px; background: var(--nacht) }
+
+/* Profil */
+.menue li button { width: 100%; display: grid; grid-template-columns: 1fr 22px; align-items: center; min-height: 58px; padding: 8px 0; border-bottom: 1px solid #2e1f4d; font-weight: 650 } .menue small { grid-column: 1; color: var(--leise); font-weight: 400; font-size: .9rem } .menue svg { grid-row: 1 / span 2; grid-column: 2; width: 20px; height: 20px; color: var(--leise) }
+.spiegel { height: 250px; border-radius: 8px; overflow: hidden } .spiegel svg { width: 100%; height: 100% }
+.farben { display: flex; flex-wrap: wrap; gap: 10px } .farben button { width: 44px; height: 44px; border-radius: 50%; background: var(--c); border: 3px solid var(--flaeche); box-shadow: 0 0 0 2px var(--linie) } .farben [aria-pressed=true] { box-shadow: 0 0 0 3px var(--sonne) }
+.rang li { display: grid; grid-template-columns: 26px 1fr auto; gap: 0 10px; padding: 11px 0; border-bottom: 1px solid #2e1f4d; align-items: center } .rang .zahl { font-size: 1.3rem } .rang small { grid-column: 2 / 4; color: var(--leise) } .rang li.ich b { color: var(--sonne) }
+.lk { word-break: break-all; background: var(--nacht); padding: 12px; border-radius: 8px; font-size: .85rem; user-select: all }
+
+/* Einstieg */
+.einstieg { min-height: 100dvh; display: grid; align-content: end; position: relative; isolation: isolate } .einstieg { max-width: 640px; margin: 0 auto } .einstieg > .szene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1 } .einstieg::after { content: ''; position: absolute; inset: 48% 0 0; background: linear-gradient(transparent, #140b27f5 42%); z-index: -1 }
+.einstieg > div { padding: 0 20px calc(28px + var(--unten)); max-width: 520px; width: 100%; margin: 0 auto; display: grid; gap: 14px } .logo { text-shadow: 0 2px 0 #2b1055, 0 0 22px #ff4f8b99; position: absolute; top: calc(28px + var(--oben)); left: 0; right: 0; text-align: center } .logo .schrift { font-size: 4.6rem; color: #ffd1e1; display: block; margin-bottom: -14px } .logo b { font-size: 3.4rem; letter-spacing: .22em; margin-right: -.22em; color: #fff }
+
+/* Vollbild: Mission erfüllt, Statuscheck, Meditation */
+#film { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; background: #0d0619; overflow-y: auto } .fi { min-height: 100%; display: grid; align-content: center; gap: 18px; padding: calc(24px + var(--oben)) 20px calc(24px + var(--unten)); max-width: 520px; margin: 0 auto; text-align: center } .fi > * { min-width: 0 }
+.titel { font-size: clamp(3rem, 15vw, 4.6rem); color: var(--sonne); text-shadow: 0 3px 0 #a3245f, 0 0 34px #ff4f8b88; padding: 6px 0; animation: rein .5s cubic-bezier(.2, 1.3, .4, 1) } @keyframes rein { from { transform: scale(1.5); opacity: 0 } }
+.fi .streif { background: linear-gradient(90deg, transparent, #ff4f8b40 20% 80%, transparent); padding: 10px 0; font: 800 1.7rem/1.1 'Big Shoulders Display' } .fi .spiegel { height: min(34dvh, 290px); margin: 0 -20px; border-radius: 0; background: #2b1055 } .fi .werte { position: static; text-align: left; margin: 0; max-width: none; background: var(--flaeche) }
+.plusse { display: grid; gap: 8px; text-align: left } .plusse li { display: flex; gap: 12px; align-items: center; background: var(--flaeche); border-radius: 8px; padding: 10px 12px } .plusse .ic { flex: none; color: var(--sonne) } .plusse b { display: block; font-weight: 700 } .plusse span { color: var(--leise); font-size: .9rem }
+.atem { display: grid; place-items: center; height: min(52dvh, 340px); position: relative } .atem i { position: absolute; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle, #ffd98a, #d98a1c 60%, #7a3a5e); transition: transform linear } .atem i.hof { opacity: .22 } .atem > div { position: relative; color: var(--dunkel); font-weight: 700 } .atem .zahl { font-size: 2.3rem; font-variant-numeric: tabular-nums }
+
+#toast { position: fixed; z-index: 70; left: 50%; bottom: calc(100px + var(--unten)); transform: translate(-50%, 16px); background: #fbf5ff; color: #1a0b24; font-weight: 600; border-radius: 8px; padding: 11px 16px; width: max-content; max-width: calc(100% - 32px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s } #toast.an { opacity: 1; transform: translate(-50%, 0) } #toast.schlecht { background: #ffd9d9; color: #5c0a18 }
+.neon { animation: neon 7s infinite } @keyframes neon { 0%, 91%, 94%, 97%, 100% { opacity: 1 } 92.5%, 95.5% { opacity: .35 } }
+.figur { animation: atmen 3.6s ease-in-out infinite; transform-origin: 200px 420px } @keyframes atmen { 50% { transform: scaleY(1.008) } } .figur.muede { animation-duration: 5.5s }
+.zzz text { animation: zzz 3s ease-in-out infinite } .zzz text:nth-child(2) { animation-delay: .4s } .zzz text:nth-child(3) { animation-delay: .8s } @keyframes zzz { 50% { opacity: .2 } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important } .atem i { transition: transform linear !important } }
+@media (max-width: 350px) { .ziele li { grid-template-columns: 22px 84px 1fr auto } .hud .lvl { min-width: 96px } .sterne svg { width: 20px } }

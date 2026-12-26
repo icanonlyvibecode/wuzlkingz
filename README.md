@@ -41,6 +41,15 @@ service cloud.firestore {
 - **Gemeinsam nutzen:** unter „Mehr“ Projekt-ID und Web-API-Key des Firebase-Projekts eintragen und den Einladungslink verschicken. Mitspieler öffnen ihn oder fügen ihn in der App ein (nötig am iPhone, wenn die App am Startbildschirm liegt). Es gelten dieselben Firestore-Regeln wie oben; die Gruppe liegt als eigenes Dokument neben der Kicker-Liga. Der Link enthält den Zugang: Wer ihn hat, kann eintragen.
 - **Tests:** `node --test badminton/test/logik.test.js`
 
+## Vice Gym
+
+`gym/` ist eine eigenständige Web-App für Training, Cardio, Meditation und Körpergewicht, aufgemacht wie ein Spiel: Eine Figur wird mit den eigenen Einträgen stärker und baut ab, wenn man nachlässt. Dazu gibt es variable Wochenziele (z. B. 2 bis 3 Trainings), Übungen mit Sätzen und Rekorden, XP, Level, Wochenserien, Missionen und Erfolge.
+
+- **Speicherung:** ohne Konto nur auf dem Handy. Mit Konto (Name und Passwort) zusätzlich in Firebase, mit denselben Firestore-Regeln wie oben. Die Einträge werden am Handy verschlüsselt, das Passwort verlässt es nie und kann deshalb **nicht zurückgesetzt** werden.
+- **Einrichten:** unter „Profil“, „Konto“ Projekt-ID und Web-API-Key eintragen. Im selben Browser werden die Angaben aus WuzlkingZ oder Badminton vorgeschlagen. Freunde brauchen nur den Einladungslink aus „Profil“, „Crew“.
+- **Crew (freiwillig):** Rangliste mit Name, Level, Serie und Wochenzielen, sonst nichts.
+- **Tests:** `node --test gym/test/*.test.js`
+
 ## Desktop-Version
 
 `desktop/kicker.html` ist die Version fürs Netzlaufwerk (Edge/Chrome, speichert in `kicker-daten.json` im selben Ordner). Sie wird hier nur als Sicherung aufbewahrt.
