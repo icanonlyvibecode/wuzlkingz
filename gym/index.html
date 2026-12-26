@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vice Gym</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://firestore.googleapis.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#2b1055">
+<meta name="description" content="Training, Cardio und Meditation tracken wie im Spiel.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vice Gym">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav" aria-label="Bereiche"></nav>
+<div id="rast" hidden></div>
+<dialog id="sheet"></dialog>
+<dialog id="film"></dialog>
+<div id="tipp" role="status"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="datei" accept="application/json,.json" hidden aria-label="Sicherung auswählen">
+<script src="logik.js"></script>
+<script src="konto.js"></script>
+<script src="szene.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
